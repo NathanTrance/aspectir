@@ -1,0 +1,66 @@
+# --- Secrets & credentials (NEVER commit) ---
+opencode.jsonc
+.env
+.env.*
+!.env.example
+!.env.api.example
+!.env.gpu.example
+*.pem
+*.token
+*.key
+secrets/
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# --- Data, caches, model weights (tracked via manifests/checksums, not git) ---
+data/
+!data/.gitkeep
+raw/
+runs/
+cache/
+models/
+hf_cache/
+wandb/
+mlruns/
+
+# Large binary artifacts (anywhere)
+*.safetensors
+*.bin
+*.pt
+*.ckpt
+*.tar.gz
+*.tgz
+*.zip
+*.parquet
+*.arrow
+
+# --- OS / editor ---
+.DS_Store
+.idea/
+.vscode/
+*.swp
+POD_ACCESS_HANDOFF.md
+runs_b/
+runs_acos/
+
+# --- Public-release exclusions ---
+# Machine-specific infrastructure notes (real hosts, paths, mirrors)
+docs/private/
+# Slide template from another project (input to scripts/build_slides*.py)
+Report_3_final.pptx
+# Archived per-query run files behind every reported number (small JSON; tracked)
+!results/raw_metrics/runs/
+!results/raw_metrics/runs_b/

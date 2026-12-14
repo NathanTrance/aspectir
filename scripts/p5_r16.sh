@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -uo pipefail
+cd "$(dirname "$0")/.."
+export CUDA_VISIBLE_DEVICES=6 ASPECTIR_OFFLINE=1 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 LLM_MODE=disabled
+LOG=logs/p5_r16.log
+run() { echo "=== $(date -u +%H:%M:%S) START $*" >> "$LOG"; "$@" >> "$LOG" 2>&1
+        echo "=== $(date -u +%H:%M:%S) EXITCODE_$? :: $*" >> "$LOG"; }
+run .venv/bin/python -m aspectir train --config configs/train_r16_t1.yaml --run-id r16v2_t1_s42
+run .venv/bin/python -m aspectir retrieve-dense --config configs/transfer_rest16.yaml --split test --model-dir models/Qwen__Qwen3-Embedding-0.6B --adapter runs/train/r16v2_t1_s42/adapter_latest --out runs/eval_r16v2_t1_test
+run .venv/bin/python -m aspectir train --config configs/train_r16_t2.yaml --run-id r16v2_t2_s42
+run .venv/bin/python -m aspectir retrieve-dense --config configs/transfer_rest16.yaml --split test --model-dir models/Qwen__Qwen3-Embedding-0.6B --adapter runs/train/r16v2_t2_s42/adapter_latest --out runs/eval_r16v2_t2_test
+echo "=== P5 COMPLETE $(date -u) ===" >> "$LOG"

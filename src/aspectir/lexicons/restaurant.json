@@ -1,0 +1,16 @@
+{
+  "domain": "restaurant",
+  "version": "v2",
+  "notes": "Canonical aspects = MAMS/SemEval restaurant-native categories. 'staff' and 'service' are DISTINCT gold categories in MAMS — never merged. Mapping rule: exact alias > facet before '#' (SemEval-2016 facets for Restaurant-ACOS: RESTAURANT->place, DRINKS->drinks, LOCATION->place) > alias containment. Unmatched facets stay raw.",
+  "aspects": {
+    "food": ["food", "meal", "dish", "food quality"],
+    "service": ["service"],
+    "staff": ["staff", "waiter", "waitress", "hostess", "server personnel"],
+    "price": ["price", "value", "cost", "expensive", "cheap"],
+    "ambience": ["ambience", "ambiance", "atmosphere", "decor", "interior", "music"],
+    "place": ["place", "venue", "location", "spot", "space", "restaurant", "restaurant itself"],
+    "menu": ["menu", "selection", "offerings", "card"],
+    "drinks": ["drinks", "drink", "beverages", "cocktails", "wine list", "wine", "coffee", "tea", "bar"],
+    "miscellaneous": ["miscellaneous", "misc", "experience", "other"]
+  }
+}

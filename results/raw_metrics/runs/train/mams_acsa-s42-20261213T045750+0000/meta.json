@@ -1,0 +1,28 @@
+{
+  "run_id": "mams_acsa-s42-20261213T045750+0000",
+  "config": {
+    "model_path": "models/Qwen__Qwen3-Embedding-0.6B",
+    "lora_r": 32,
+    "lora_alpha": 64,
+    "lora_dropout": 0.05,
+    "lr": 2e-05,
+    "epochs": 2,
+    "max_length": 256,
+    "microbatch_groups": 4,
+    "grad_accumulation": 8,
+    "temperature": 0.05,
+    "explicit_negatives_per_group": 4,
+    "seeds": [
+      42
+    ],
+    "torch_dtype": "bfloat16"
+  },
+  "data_hashes": {
+    "groups": "666a79e1df17d7e806f02b8c58ca434e8eed061eac8c87ff58c704f77b6825c7"
+  },
+  "started": "2026-12-13T04:57:51+00:00",
+  "device": "cpu",
+  "steps": 20,
+  "trainable_params": 20185088,
+  "total_params": 615961600
+}

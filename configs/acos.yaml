@@ -1,0 +1,41 @@
+# ACOS corpora — real snapshots (machine A or B; offline-safe).
+offline: true
+
+data_dir: data/raw
+prepared_dir: data/prepared_acos
+runs_dir: runs_acos
+cache_dir: data/cache
+
+retrieval:
+  bm25_k1: 1.5
+  bm25_b: 0.75
+
+evaluation:
+  primary_metric: ndcg@10
+  ks: [10, 100]
+
+corpora:
+  - name: acos_restaurant
+    adapter: acos
+    domain: restaurant
+    path: acos_restaurant/rest16_quad_train.tsv
+  - name: acos_restaurant
+    adapter: acos
+    domain: restaurant
+    path: acos_restaurant/rest16_quad_dev.tsv
+  - name: acos_restaurant
+    adapter: acos
+    domain: restaurant
+    path: acos_restaurant/rest16_quad_test.tsv
+  - name: acos_laptop
+    adapter: acos
+    domain: laptop
+    path: acos_laptop/laptop_quad_train.tsv
+  - name: acos_laptop
+    adapter: acos
+    domain: laptop
+    path: acos_laptop/laptop_quad_dev.tsv
+  - name: acos_laptop
+    adapter: acos
+    domain: laptop
+    path: acos_laptop/laptop_quad_test.tsv

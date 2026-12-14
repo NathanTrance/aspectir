@@ -1,0 +1,23 @@
+\section*{Limitations}
+\label{sec:limitations}
+
+\paragraph{Topic overlap and evaluation size.}
+Needs are enumerated per split from a finite signature space, so development and test share 78 of their 99 needs. The fusion weight was therefore tuned on queries that also appear in test, and 98 of the 99 test signatures also occur among the training needs. The held-out slice (Section~\ref{sec:res-unseen}) bounds the effect but does not remove it. The standard design would pool the dev and test sentences into one collection and cross-validate over signatures, so that tuning, training and test never share a signature. The evaluation is also small: 99 needs over 400 sentences detect differences of about 0.05 nDCG@10, and the collection is small by retrieval standards. Ninety-nine topics is in line with common practice; TREC tracks typically use about 50 \citep{voorhees-buckley-2002-effect}.
+
+\paragraph{Template defect and baseline protocol.}
+One query template misstates the polarity of 27 test queries (Section~\ref{sec:task}). The defect affects every system equally, and all primary results hold without those queries, but it also entered training through 53 train queries. Separately, the frozen Qwen3-Embedding baselines were run through a sentence-transformers loader that may add the model's query instruction on top of ours, whereas the trained adapters use only our prefix. Comparisons within one candidate pool are unaffected.
+
+\paragraph{Label-derived relevance.}
+Relevance comes from ABSA annotations, not from human relevance judgments. A sentence with an unannotated opinion counts as non-relevant even when it satisfies the constraint. An audit sheet for a human agreement study is prepared but not yet completed, so we report no agreement figure.
+
+\paragraph{Replication breadth.}
+The negative-sampling effect is replicated across three seeds, a 4$\times$ budget and a 4B backbone, but on a single primary corpus. The second-corpus replication uses one seed and points the other way. Training budgets are small by design (64 steps); we claim only matched-budget comparisons. The transfer and paraphrase numbers come from single runs.
+
+\paragraph{Scope of the reranker.}
+The NLI reranker depends on an aspect lexicon and on a deterministic parser that misreads the 27 defective template queries and matches only 42\% of paraphrases. We did not evaluate the reranker on the ACOS corpora. Its neutral-polarity scores are weak (Appendix~\ref{app:opinion}). It adds one cross-encoder pass per sentence and hypothesis, cached per sentence; we did not optimize latency.
+
+\section*{Ethics Statement}
+All corpora are public research datasets of restaurant and laptop reviews, with no personal information beyond the review text. The teacher LLM received only constraints and aspect aliases, never review text. Its outputs were used only to paraphrase queries for a labeled robustness track and were validated by rule. Opinion retrieval can surface negative statements about businesses; our system ranks existing review sentences and generates no new content.
+
+\section*{Acknowledgments}
+This report was written for the Web Mining course at Hanoi University of Science and Technology. An AI coding agent assisted with implementation, experiment orchestration and drafting. Appendix~\ref{app:repro} states, for every reported number, the script that recomputes it or the logged run it comes from.

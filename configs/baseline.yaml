@@ -1,0 +1,32 @@
+# Baseline retrieval/evaluation configuration — REAL DATA (machine A or B; offline-safe).
+offline: true
+
+data_dir: data/raw
+prepared_dir: data/prepared
+runs_dir: runs
+cache_dir: data/cache
+
+retrieval:
+  bm25_k1: 1.5
+  bm25_b: 0.75
+  candidate_k: 100
+
+evaluation:
+  primary_metric: ndcg@10
+  ks: [10, 100]
+  bootstrap_samples: 2000
+  bootstrap_seed: 42
+
+corpora:
+  - name: mams_acsa
+    adapter: mams
+    domain: restaurant
+    path: mams/MAMS_train.xml
+  - name: mams_acsa
+    adapter: mams
+    domain: restaurant
+    path: mams/MAMS_val.xml
+  - name: mams_acsa
+    adapter: mams
+    domain: restaurant
+    path: mams/MAMS_test.xml

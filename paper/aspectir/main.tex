@@ -1,0 +1,64 @@
+% =====================================================================================
+% Score the Constraint, Not the Topic -- Web Mining course project report (ACL format).
+% Every number traces to results/raw_metrics/** via scripts/compute_stats.py
+% (generated/stats.json, generated/stats.md); exceptions are cited to docs/decisions.md
+% or docs/report.md where the artifact was not exported from the GPU machine.
+% Layout: main.tex + chapters/0_abstract.tex .. 9_appendix.tex + figures/ + refs.bib;
+%         self-contained (acl.sty, acl_natbib.bst copied here).
+% Build:  bash compile.sh   (or: compile.bat)  -- latexmk, then cross-reference check.
+% Figures: python scripts/compute_stats.py && python scripts/make_figures.py
+% =====================================================================================
+\documentclass[11pt]{article}
+\usepackage[preprint]{acl}
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{inconsolata}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{amsmath,amssymb}
+\usepackage[table]{xcolor}
+\usepackage{pifont}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc,backgrounds}
+
+% ---- macros --------------------------------------------------------------------------
+\newcommand{\cmark}{\textcolor{green!45!black}{\ding{51}}}
+\newcommand{\xmark}{\textcolor{red!70!black}{\ding{55}}}
+\newcommand{\pos}{\ensuremath{{+}}}
+\newcommand{\negp}{\ensuremath{{-}}}
+\newcommand{\sig}[1]{\ensuremath{#1}}
+\newcommand{\ci}[2]{\,{\scriptsize$[#1,#2]$}}
+\newcommand{\sys}[1]{\textsc{#1}}
+\newcommand{\ndcg}{nDCG@10}
+\definecolor{oursbg}{HTML}{EAF2FC}
+\newcommand{\best}[1]{\textbf{#1}}
+\newcommand{\second}[1]{\underline{#1}}
+
+\title{Score the Constraint, Not the Topic:\\
+Aspect-Bound NLI Reranking for Opinion-Constrained Review Retrieval}
+
+\author{Nhat Hong Tran}
+
+\begin{document}
+\maketitle
+
+\input{chapters/0_abstract}
+\input{chapters/1_introduction}
+\input{chapters/2_related_work}
+\input{chapters/3_task}
+\input{chapters/4_method}
+\input{chapters/5_setup}
+\input{chapters/6_results}
+\input{chapters/7_conclusion}
+\input{chapters/8_limitations}
+
+\bibliography{refs}
+
+\appendix
+\input{chapters/9_appendix}
+
+\end{document}

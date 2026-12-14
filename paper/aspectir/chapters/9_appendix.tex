@@ -1,0 +1,211 @@
+\section{Benchmark Details}
+\label{app:templates}
+
+\paragraph{Templates.}
+Table~\ref{tab:templates} lists the two templates per signature kind. Polarity words are \textit{positive}/\textit{negative}/\textit{neutral} in the single-aspect form and \textit{great}/\textit{poor} in the conflict form. The second same-polarity template says ``praising'' for every polarity; this is the defect discussed in Section~\ref{sec:task}.
+
+\begin{table}[h]
+  \centering
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}p{2.0cm}p{5.2cm}@{}}
+    \toprule
+    Kind & Templates \\
+    \midrule
+    Aspect only & Find reviews mentioning $a$. / Reviews with opinions about $a$. \\
+    Single aspect--polarity & Find reviews with $w$ opinions about $a$. / $w$ $a$ \\
+    Two aspects, same polarity & Find $w$ $a_1$ and $w$ $a_2$. / Reviews praising both $a_1$ and $a_2$. \\
+    Two aspects, conflict & Great $a^{+}$ but poor $a^{-}$. / Find $a^{+}$ praised while $a^{-}$ is criticized. \\
+    \bottomrule
+  \end{tabular}
+  \caption{Query templates (\texttt{template\_v1}). $a$: aspect; $w$: polarity word.}
+  \label{tab:templates}
+\end{table}
+
+\paragraph{Relevance density.}
+On MAMS test, a query has 19.99 relevant sentences on average and at most 291. Seen-signature queries have 25.0 relevant sentences on average and unseen-signature queries 1.38 (Section~\ref{sec:res-unseen}). The 21 unseen signatures are all two-aspect signatures, for example \textit{ambience}\negp\,\&\,\textit{food}\negp{} and \textit{service}\negp\,\&\,\textit{staff}\pos.
+
+\paragraph{Negative taxonomy.}
+For a query with constraints $C$ and a candidate with gold set $G(d)$, let $S$ be the satisfied constraints. Classes are tested in this order:
+\begin{enumerate}
+  \setlength\itemsep{0pt}
+  \item \emph{Polarity reversal}: $S=\emptyset$, every requested aspect is annotated, and some requested aspect carries the opposite of the requested positive or negative polarity.
+  \item \emph{Partial satisfaction}: $0<|S|<|C|$; impossible for one-constraint queries.
+  \item \emph{Aspect substitution}: $S=\emptyset$, some requested aspect is unannotated, and another aspect carries the polarity requested for it. For two-aspect queries, at least one requested aspect must still be annotated.
+  \item \emph{Annotation missing}: a requested aspect is annotated, but its opinion is neutral or does not match.
+  \item \emph{Topical}: no requested aspect is annotated.
+\end{enumerate}
+
+\section{Selection Grids}
+\label{app:lambda}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/fig_lambda.pdf}
+  \caption{Dev nDCG@10 of NLI reranking on the BM25 pool as the weight $\lambda$ on the NLI score grows (product aggregator). The curve rises monotonically to the boundary $\lambda{=}1$: the constraint signal, not a finely tuned mixture, carries the gain.}
+  \label{fig:lambda}
+\end{figure}
+
+Each pool's $\lambda$ and aggregator were chosen on its own dev grid before its single test pass.
+\begin{itemize}
+  \setlength\itemsep{0pt}
+  \item \textbf{BM25 pool.} Product at $\lambda{=}0.8$ was frozen early (dev 0.264, against 0.263 for mean and 0.260 for minimum at the same $\lambda$). The complete product curve in Figure~\ref{fig:lambda}, measured later, peaks at $\lambda{=}1$ (0.268), and mean at $\lambda{=}1$ reaches 0.264. The frozen test configuration was not changed after these values were measured.
+  \item \textbf{T1 pool.} Product with $\lambda{=}0.4$ (0.293) narrowly beat $\lambda{=}0.5$ (0.292) and $\lambda{=}0.6$ (0.289).
+  \item \textbf{Choosing among pools.} Selection over the three untrained pools as well would have picked the dense pool (dev 0.273). That pool scores 0.272 on test, below the hybrid pool's 0.299. This is one reason we report every pool rather than a single selected one.
+\end{itemize}
+
+\section{Training Hyperparameters}
+\label{app:hparams}
+
+Table~\ref{tab:hparams} lists the fine-tuning configuration shared by all arms.
+
+\begin{table}[h]
+  \centering
+  \small
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    Setting & Value \\
+    \midrule
+    Backbones & Qwen3-Embedding 0.6B, 4B \\
+    Pooling & last token \\
+    Query prefix & model-card instruction \\
+    LoRA & $r{=}32$, $\alpha{=}64$, dropout 0.05 \\
+    LoRA targets & attention + MLP projections \\
+    Trainable (0.6B) & 20.2M of 616M (3.3\%) \\
+    Precision & bfloat16 \\
+    Learning rate / epochs & $2{\times}10^{-5}$ / 2 \\
+    Groups per step & 32 (4 $\times$ 8 accumulation) \\
+    Optimizer steps & 64 (256 in the 4$\times$ check) \\
+    Negatives per group & $K{=}4$ explicit, no in-batch \\
+    Temperature & $\tau{=}0.05$ \\
+    Max sequence length & 256 tokens \\
+    Matched groups & 1,000 (MAMS), 500 (rest16) \\
+    Seeds & 42, 123, 456 (central 0.6B runs) \\
+    \bottomrule
+  \end{tabular}
+  \caption{Fine-tuning configuration, frozen before the first LoRA run.}
+  \label{tab:hparams}
+\end{table}
+
+\section{Significance Tests}
+\label{app:sig}
+
+\begin{table*}[t]
+  \centering
+  \small
+  \setlength{\tabcolsep}{5pt}
+  \begin{tabular}{@{}llcccc@{}}
+    \toprule
+    & Comparison (test nDCG@10) & $\Delta$ & 95\% CI & $p$ (Holm) & W / T / L \\
+    \midrule
+    \multirow{5}{*}{\rotatebox{90}{\scriptsize primary}}
+    & NLI on B4 $-$ B4 & $+0.047$ & $[+0.010, +0.087]$ & 0.016 (0.033) & 35 / 39 / 25 \\
+    & T2R $-$ T1 (seed 42) & $+0.069$ & $[+0.030, +0.109]$ & 0.0002 (0.0008) & 41 / 35 / 23 \\
+    & T2R $-$ Qwen3-Embedding-4B & $+0.042$ & $[+0.004, +0.077]$ & 0.032 (0.033) & 44 / 32 / 23 \\
+    & T1 $-$ T2 (3-seed average) & $+0.081$ & $[+0.049, +0.113]$ & 0.0001 (0.0005) & 53 / 31 / 15 \\
+    & Qwen3-Reranker-4B $-$ B4 & $-0.094$ & $[-0.136, -0.050]$ & 0.0002 (0.0008) & 21 / 32 / 46 \\
+    \midrule
+    \multirow{17}{*}{\rotatebox{90}{\scriptsize secondary}}
+    & NLI on B1 $-$ B1 & $+0.120$ & $[+0.067, +0.174]$ & 0.0001 & 46 / 35 / 18 \\
+    & NLI on B3-0.6B $-$ B3-0.6B & $+0.051$ & $[+0.019, +0.085]$ & 0.002 & 34 / 40 / 25 \\
+    & NLI on B4 $-$ Qwen3-Embedding-4B & $+0.030$ & $[-0.002, +0.065]$ & 0.092 & 35 / 34 / 30 \\
+    & T1 (seed 42) $-$ Qwen3-Embedding-0.6B & $+0.020$ & $[-0.023, +0.064]$ & 0.380 & 39 / 32 / 28 \\
+    & B4 $-$ B1 & $+0.085$ & $[+0.057, +0.115]$ & 0.0001 & 49 / 36 / 14 \\
+    & T1 $-$ T2, 4$\times$ steps & $+0.080$ & $[+0.044, +0.119]$ & 0.0001 & 43 / 35 / 21 \\
+    & T1 $-$ T2, 4B backbone & $+0.083$ & $[+0.042, +0.123]$ & 0.0003 & 45 / 36 / 18 \\
+    & T1 $-$ T2, rest16 (45 needs) & $-0.019$ & $[-0.045, +0.008]$ & 0.183 & 11 / 14 / 20 \\
+    & T2R $-$ Qwen3-4B, seen (78 needs) & $+0.053$ & $[+0.006, +0.096]$ & 0.020 & 39 / 20 / 19 \\
+    & T2R $-$ Qwen3-4B, unseen (21 needs) & $-0.001$ & $[-0.057, +0.056]$ & 0.967 & 5 / 12 / 4 \\
+    & NLI on B4 $-$ B4, seen (78 needs) & $+0.046$ & $[+0.003, +0.089]$ & 0.047 & 30 / 26 / 22 \\
+    & NLI on B4 $-$ B4, unseen (21 needs) & $+0.051$ & $[-0.013, +0.121]$ & 0.182 & 5 / 13 / 3 \\
+    & T1 (seed 42) $-$ Qwen3-0.6B, seen & $+0.025$ & $[-0.028, +0.076]$ & 0.370 & 35 / 18 / 25 \\
+    & T1 (seed 42) $-$ Qwen3-0.6B, unseen & $+0.004$ & $[-0.066, +0.060]$ & 0.939 & 4 / 14 / 3 \\
+    & A1 $-$ T2 (seed 42) & $+0.018$ & $[+0.006, +0.033]$ & 0.004 & 32 / 53 / 14 \\
+    & A2 $-$ T2 (seed 42) & $+0.018$ & $[+0.008, +0.028]$ & 0.0003 & 38 / 49 / 12 \\
+    & A3 $-$ T2 (seed 42) & $+0.008$ & $[+0.000, +0.017]$ & 0.056 & 29 / 54 / 16 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Paired comparisons over needs: mean difference, 95\% percentile bootstrap interval (2,000 resamples), two-sided sign-flip randomization $p$ (10,000 permutations) and need-level wins/ties/losses. Holm's adjustment is applied to the five primary comparisons only. Secondary comparisons are reported unadjusted and read as descriptive. Per-seed T1$-$T2 differences are $+0.080$, $+0.084$ and $+0.078$, each with $p{<}0.001$.}
+  \label{tab:sig}
+\end{table*}
+
+Table~\ref{tab:sig} lists every comparison quoted in the paper. With 99 needs, the minimum detectable effect at 80\% power and two-sided $\alpha{=}0.05$ is 0.054 for NLI on B4 against B4, 0.056 for T2R against T1, and 0.047 for T1 against T2. These values come from the standard deviation of the per-need differences. Comparisons on the 21-need unseen slice have far less power.
+
+\begin{table}[h]
+  \centering
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    Comparison & All 198 q & Clean 171 q \\
+    \midrule
+    NLI on B4 $-$ B4 & $+.047$ & $+.050$\ci{.011}{.090} \\
+    T2R $-$ T1 (seed 42) & $+.069$ & $+.071$\ci{.033}{.113} \\
+    T2R $-$ Qwen3-4B & $+.042$ & $+.040$\ci{.002}{.080} \\
+    T1 $-$ T2 (3 seeds) & $+.081$ & $+.082$\ci{.050}{.118} \\
+    Reranker-4B $-$ B4 & $-.094$ & $-.096$\ci{-.145}{-.054} \\
+    \midrule
+    T2R nDCG@10 & .310 & .358 \\
+    BM25 nDCG@10 & .167 & .188 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Primary comparisons with and without the 27 test queries whose template contradicts their labels. All 99 needs remain, since each affected need keeps its first template.}
+  \label{tab:clean}
+\end{table}
+
+\section{Opinion-Mining Component}
+\label{app:opinion}
+
+\begin{table}[h]
+  \centering
+  \small
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    Aspect & positive & negative & neutral \\
+    \midrule
+    food & .50 & .38 & .07 \\
+    service & .52 & .52 & .08 \\
+    staff & .32 & .17 & .00 \\
+    price & .33 & .29 & .20 \\
+    ambience & .33 & .47 & .00 \\
+    menu & .20 & .08 & .15 \\
+    place & .10 & .07 & .12 \\
+    miscellaneous & .19 & .06 & .08 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Per-label F1 of the NLI scorer as an aspect--sentiment pair extractor on MAMS test (400 sentences, 901 gold pairs, 958 predicted). Micro P/R/F1 0.208/0.221/0.214; macro F1 0.218 over the 24 labels shown (0.194 including three \textit{drinks} labels, which MAMS does not use).}
+  \label{tab:opinion}
+\end{table}
+
+As an extractor, the NLI scorer predicts every aspect--polarity pair whose entailment score exceeds a fixed threshold. It is strongest on explicit positive and negative opinions about concrete aspects (food, service, ambience) and nearly blind to neutral ones (Table~\ref{tab:opinion}). Behavioral negativity about staff (``they ignored us'') is also weak (F1 0.17). It predicts at least one pair for 52\% of the sentences. Ranking needs less than extraction: the reranker uses the scores only to order a pool, which explains why a modest extractor still makes a strong reranker.
+
+\section{Reproducibility and Audit Trail}
+\label{app:repro}
+
+\paragraph{Where the numbers come from.}
+Three scripts in the paper's \texttt{scripts/} folder produce the numbers.
+\begin{itemize}
+  \setlength\itemsep{0pt}
+  \item \texttt{compute\_stats.py} recomputes Tables~\ref{tab:main} and~\ref{tab:neg}, the primary rows of Table~\ref{tab:sig} and Figure~\ref{fig:forest} from the per-query metric files of every run. It reads the diagnostics (Table~\ref{tab:diag}) and the opinion scores (Table~\ref{tab:opinion}) from their run files.
+  \item \texttt{signature\_slices.py} computes Table~\ref{tab:unseen}, the seen/unseen rows of Table~\ref{tab:sig}, Table~\ref{tab:clean}, the template-defect counts and the relevance-density figures. It first checks that a rebuild of the benchmark from the public MAMS-ACSA files matches the archived runs: identical query ids and identical per-query BM25 scores.
+  \item \texttt{make\_figures.py} draws the figures.
+\end{itemize} Several values come from runs whose per-query files were not exported, and are taken from the project's decision log: the transfer numbers and the frozen rest16 base (Table~\ref{tab:transfer}a, Table~\ref{tab:neg}; D-020), the paraphrase track (Table~\ref{tab:transfer}b; D-016), the binding example 0.993/0.006 and the decl-v2 selection 0.204$\to$0.248 (D-012), the BM25-pool aggregator comparison (D-012) and the dev score of the dense pool (D-013).
+
+\paragraph{Invalidated runs.}
+Two implementation bugs were found during the project. In each case the affected runs were deleted and re-executed, and none of them is reported.
+\begin{itemize}
+  \setlength\itemsep{0pt}
+  \item \textbf{Pooling (D-015).} Last-token pooling indexed the first real token under left padding.
+  \item \textbf{Budget collapse (D-018).} A global minimum over group sizes silently reduced $K$ from 4 to 1 in every T1/T2 run. The fix keeps only groups with at least $K$ negatives, which is the origin of the matched 1,000-group design.
+\end{itemize}
+Two further entries record findings rather than bugs. A ``hard'' typed variant restricted to BM25's top 10 produced an adapter byte-identical to T2 and was dropped as degenerate (D-019). A first rest16 configuration silently trained on MAMS; it was caught by an identical-scores check and corrected before the replication reported here (D-022).
+
+\paragraph{Corrections to an earlier internal draft.}
+This report corrects four statements of an earlier project write-up.
+\begin{itemize}
+  \setlength\itemsep{0pt}
+  \item \textbf{T1 negatives.} T1 is described here as it was implemented: topical-class negatives with a fallback, not unrestricted top-scored negatives.
+  \item \textbf{Per-label F1.} The per-label F1 values quoted for the opinion component were dev numbers; Table~\ref{tab:opinion} gives the test numbers.
+  \item \textbf{Held-out slice.} The earlier slice values did not average back to the full-test numbers. Table~\ref{tab:unseen} recomputes them from per-query files, after an exact rebuild of the benchmark.
+  \item \textbf{Parser accuracy on templates.} The parser was reported as exact on templates; it misreads the 27 defective template queries (Section~\ref{sec:task}).
+\end{itemize}

@@ -1,0 +1,23 @@
+{
+  "domain": "laptop",
+  "version": "v2",
+  "notes": "Canonical aspects = SemEval-2014 laptop facets (used by Laptop-ACOS categories). Mapping rule in AspectLexicon.canonical is deterministic: exact alias, then facet before '#', then alias containment. Any unmatched facet stays raw (unmapped warning), never a silent guess.",
+  "aspects": {
+    "battery": ["battery", "battery life"],
+    "display": ["display", "screen", "monitor"],
+    "keyboard": ["keyboard"],
+    "mouse": ["mouse", "trackpad", "touchpad"],
+    "performance": ["performance", "speed", "cpu", "processor", "ram", "memory"],
+    "design": ["design", "look", "appearance", "color"],
+    "price": ["price", "value", "cost"],
+    "portability": ["portability", "weight", "size"],
+    "os": ["os", "operating system", "windows", "software"],
+    "support": ["support", "warranty", "customer service", "service"],
+    "hardware": ["hardware", "graphics", "gpu", "hard drive", "hard disc", "hard_disc", "hdd", "ssd", "fan", "motherboard", "cd/dvd", "optical drive", "charger", "power supply", "power cord", "adapter"],
+    "connectivity": ["connectivity", "wifi", "wi-fi", "wireless", "ports", "usb", "bluetooth", "ethernet", "internet"],
+    "multimedia": ["multimedia", "speakers", "audio", "sound", "webcam", "camera", "microphone"],
+    "laptop": ["laptop", "notebook", "computer", "machine", "system"],
+    "shipping": ["shipping", "delivery"],
+    "company": ["company", "brand", "manufacturer", "acer", "apple", "dell", "hp", "lenovo", "sony", "toshiba", "asus"]
+  }
+}

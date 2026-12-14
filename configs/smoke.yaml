@@ -1,0 +1,24 @@
+# Fixture-grade smoke configuration — tiny synthetic data, no network.
+offline: true
+
+data_dir: tests/fixtures
+prepared_dir: runs/smoke/prepared
+runs_dir: runs/smoke
+cache_dir: runs/smoke/cache
+
+llm:
+  mode: disabled   # smoke never calls a provider; mock mode used in llm tests
+
+corpora:
+  - name: mams_acsa
+    adapter: mams
+    domain: restaurant
+    path: mams/fixture_train.xml
+  - name: mams_acsa
+    adapter: mams
+    domain: restaurant
+    path: mams/fixture_test.xml
+  - name: acos_restaurant
+    adapter: acos
+    domain: restaurant
+    path: acos/restaurant_fixture_dev.jsonl

@@ -1,0 +1,11 @@
+# transfer evals (auto-generated). offline: true
+data_dir: data/raw
+prepared_dir: data/prepared_acos
+runs_dir: runs_transfer
+cache_dir: data/cache
+offline: true
+corpora:
+  - name: acos_laptop
+    adapter: acos
+    domain: laptop
+    path: acos_laptop/laptop_quad_test.tsv

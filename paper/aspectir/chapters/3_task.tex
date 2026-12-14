@@ -1,0 +1,52 @@
+\section{Task and Benchmark}
+\label{sec:task}
+
+\subsection{Constraint signatures and AND relevance}
+
+Let $\mathcal{A}$ be a corpus's aspect inventory (for MAMS: \textit{food}, \textit{service}, \textit{staff}, \textit{price}, \textit{ambience}, \textit{menu}, \textit{place}, \textit{miscellaneous}) and $\mathcal{P}=\{\pos,\negp,\circ\}$ the polarities positive, negative and neutral. Every sentence $d$ carries a gold set $G(d)\subseteq\mathcal{A}\times\mathcal{P}$. A \emph{constraint} is a pair $c=(a,p)$ with $p\in\mathcal{P}$, or an aspect-only pair $(a,\ast)$. An information \emph{need} is a set $C$ of one or two constraints, read as a conjunction. A constraint is satisfied when the gold set contains it; an aspect-only constraint is satisfied by any polarity on its aspect:
+\begin{align*}
+  \mathrm{sat}(d,(a,p)) &= \mathbb{1}[(a,p)\in G(d)],\\
+  \mathrm{sat}(d,(a,\ast)) &= \mathbb{1}[\exists p'{:}\,(a,p')\in G(d)].
+\end{align*}
+Relevance is binary and strict:
+\begin{equation}
+  \mathrm{rel}(d,C)=\prod_{c\in C}\mathrm{sat}(d,c).
+  \label{eq:rel}
+\end{equation}
+A sentence that satisfies only one of two constraints is non-relevant. If an aspect carries several polarities in one sentence, all of them are kept. We enumerate four signature kinds: aspect-only, single aspect--polarity, two aspects with the same polarity, and two aspects with opposite polarities (the ``great $X$ but poor $Y$'' kind). We exclude signatures that place two polarities on the same aspect, whose meaning is ambiguous, and two-aspect signatures that pair a neutral polarity with a positive or negative one.
+
+\subsection{Queries, splits and collections}
+
+Each signature is rendered by two deterministic templates (Appendix~\ref{app:templates}). For a two-aspect conflict, for example, they are ``Great \textit{food} but poor \textit{service}.'' and ``Find \textit{food} praised while \textit{service} is criticized.'' Within each official split, every signature with at least one relevant sentence becomes a need. Systems rank the whole collection of that split, not a sampled pool. Table~\ref{tab:data} gives the resulting sizes. MAMS-ACSA \citep{jiang-etal-2019-challenge} is the primary corpus. Restaurant-ACOS (rest16) and Laptop-ACOS \citep{cai-etal-2021-aspect} serve as a replication corpus and a held-out transfer domain. ACOS category labels are mapped to aspects by exact alias, then by the facet before ``\#''. Unmapped labels stay raw rather than being matched by substring.
+
+\begin{table}[t]
+  \centering
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}llrrrr@{}}
+    \toprule
+    Corpus & Split & Sentences & Needs & Queries & Qrels \\
+    \midrule
+    \multirow{3}{*}{MAMS-ACSA} & train & 3,149 & 160 & 320 & 31,220 \\
+     & dev & 400 & 99 & 198 & 3,884 \\
+     & test & 400 & 99 & 198 & 3,958 \\
+    \midrule
+    \multirow{2}{*}{Rest.-ACOS} & train & 1,512 & 53 & 106 & 8,192 \\
+     & test & 580 & 45 & 90 & 3,004 \\
+    \midrule
+    \multirow{2}{*}{Laptop-ACOS} & train & 2,894 & 149 & 298 & 13,662 \\
+     & test & 814 & 93 & 186 & 3,794 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Benchmark sizes. Each need has two template queries. A qrel is a (query, relevant sentence) pair. Systems rank the whole split collection. ACOS dev splits (171 and 325 sentences) are used only for selection.}
+  \label{tab:data}
+\end{table}
+
+\paragraph{Audits and freezing.}
+Sentences have no ids in the source files, so we derive stable ids from a hash of the normalized text. Exact duplicates that span train and a held-out split are removed from the train side. Near duplicates (token Jaccard $\geq 0.90$) are flagged, never silently dropped. Development and test collections share no sentence. The benchmark, its manifest and SHA-256 checksums are frozen before any test run, and a dataset bundle carries them from the data-preparation machine to the offline GPU machine.
+
+\paragraph{Properties worth knowing.}
+Relevance is dense for common aspects: a test query has 20 relevant sentences on average and up to 291 (Appendix~\ref{app:templates}). Because needs are an exhaustive list of the signatures each split supports, development and test overlap heavily: 78 of the 99 test needs also occur in dev, and 151 of the 182 distinct test query strings occur verbatim in dev. We exploit this overlap rather than hide it. The 21 test needs absent from dev form a held-out slice (Section~\ref{sec:res-unseen}). Finally, label-derived relevance is a proxy: a missing annotation is not a verified absence of opinion (see Limitations).
+
+\paragraph{A template defect.}
+One template is wrong. The second template of the two-aspect same-polarity kind always reads ``Reviews praising both $a_1$ and $a_2$'', also for negative and neutral needs. As a result, 27 of the 198 test queries (11 negative and 16 neutral needs) contradict their own relevance labels; 53 train and 24 dev queries share the defect. We found it while auditing this report, after all runs were complete. We keep the archived runs unchanged and show in Section~\ref{sec:res-main} that every primary result holds when these queries are excluded.

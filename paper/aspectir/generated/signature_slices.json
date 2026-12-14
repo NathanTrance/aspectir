@@ -1,0 +1,408 @@
+{
+  "test_needs": 99,
+  "unseen_needs": 21,
+  "unseen_queries": 42,
+  "seen_queries": 156,
+  "positives_per_query_all": 19.99,
+  "positives_per_query_max": 291,
+  "positives_per_query_unseen": 1.38,
+  "positives_per_query_seen": 25,
+  "identical_query_strings_test_in_dev": 151,
+  "distinct_test_query_strings": 182,
+  "unseen_signatures": [
+    "restaurant:ambience+&service+",
+    "restaurant:ambience-&food-",
+    "restaurant:ambience-&miscellaneous+",
+    "restaurant:ambience-&place+",
+    "restaurant:ambience-&place-",
+    "restaurant:ambience-&price+",
+    "restaurant:food+&menu+",
+    "restaurant:food-&menu+",
+    "restaurant:food-&miscellaneous-",
+    "restaurant:menu+&miscellaneous+",
+    "restaurant:menu+&service+",
+    "restaurant:menu=&miscellaneous=",
+    "restaurant:menu=&place=",
+    "restaurant:miscellaneous+&price+",
+    "restaurant:miscellaneous+&service+",
+    "restaurant:place-&service+",
+    "restaurant:place=&price=",
+    "restaurant:place=&staff=",
+    "restaurant:price-&staff-",
+    "restaurant:service+&staff+",
+    "restaurant:service-&staff+"
+  ],
+  "slices": {
+    "BM25": {
+      "ndcg@10": {
+        "all": 0.167,
+        "unseen": 0.1222,
+        "seen": 0.1791
+      },
+      "recall@100": {
+        "all": 0.5758,
+        "unseen": 0.6508,
+        "seen": 0.5557
+      }
+    },
+    "Qwen3-0.6B": {
+      "ndcg@10": {
+        "all": 0.2215,
+        "unseen": 0.1213,
+        "seen": 0.2484
+      },
+      "recall@100": {
+        "all": 0.6381,
+        "unseen": 0.7103,
+        "seen": 0.6187
+      }
+    },
+    "Qwen3-4B": {
+      "ndcg@10": {
+        "all": 0.2685,
+        "unseen": 0.19,
+        "seen": 0.2897
+      },
+      "recall@100": {
+        "all": 0.6725,
+        "unseen": 0.754,
+        "seen": 0.6506
+      }
+    },
+    "Hybrid B4": {
+      "ndcg@10": {
+        "all": 0.2516,
+        "unseen": 0.1728,
+        "seen": 0.2728
+      },
+      "recall@100": {
+        "all": 0.668,
+        "unseen": 0.7698,
+        "seen": 0.6406
+      }
+    },
+    "T1 (s42)": {
+      "ndcg@10": {
+        "all": 0.2417,
+        "unseen": 0.125,
+        "seen": 0.2731
+      },
+      "recall@100": {
+        "all": 0.7179,
+        "unseen": 0.8214,
+        "seen": 0.6901
+      }
+    },
+    "NLI on B4": {
+      "ndcg@10": {
+        "all": 0.2986,
+        "unseen": 0.2236,
+        "seen": 0.3188
+      },
+      "recall@100": {
+        "all": 0.668,
+        "unseen": 0.7698,
+        "seen": 0.6406
+      }
+    },
+    "T2R": {
+      "ndcg@10": {
+        "all": 0.3102,
+        "unseen": 0.1886,
+        "seen": 0.343
+      },
+      "recall@100": {
+        "all": 0.7179,
+        "unseen": 0.8214,
+        "seen": 0.6901
+      }
+    }
+  },
+  "slice_comparisons": [
+    {
+      "a": "NLI on B4",
+      "b": "Hybrid B4",
+      "slice": "unseen",
+      "diff": 0.0508,
+      "ci": [
+        -0.0126,
+        0.121
+      ],
+      "p_perm": 0.182,
+      "win_tie_loss": [
+        5,
+        13,
+        3
+      ],
+      "needs": 21
+    },
+    {
+      "a": "NLI on B4",
+      "b": "Hybrid B4",
+      "slice": "seen",
+      "diff": 0.046,
+      "ci": [
+        0.0029,
+        0.0885
+      ],
+      "p_perm": 0.0469,
+      "win_tie_loss": [
+        30,
+        26,
+        22
+      ],
+      "needs": 78
+    },
+    {
+      "a": "T2R",
+      "b": "T1 (s42)",
+      "slice": "unseen",
+      "diff": 0.0635,
+      "ci": [
+        -0.0209,
+        0.1803
+      ],
+      "p_perm": 0.2867,
+      "win_tie_loss": [
+        5,
+        13,
+        3
+      ],
+      "needs": 21
+    },
+    {
+      "a": "T2R",
+      "b": "T1 (s42)",
+      "slice": "seen",
+      "diff": 0.0698,
+      "ci": [
+        0.0317,
+        0.1106
+      ],
+      "p_perm": 0.0009,
+      "win_tie_loss": [
+        36,
+        22,
+        20
+      ],
+      "needs": 78
+    },
+    {
+      "a": "T2R",
+      "b": "Qwen3-4B",
+      "slice": "unseen",
+      "diff": -0.0014,
+      "ci": [
+        -0.0565,
+        0.0555
+      ],
+      "p_perm": 0.9673,
+      "win_tie_loss": [
+        5,
+        12,
+        4
+      ],
+      "needs": 21
+    },
+    {
+      "a": "T2R",
+      "b": "Qwen3-4B",
+      "slice": "seen",
+      "diff": 0.0533,
+      "ci": [
+        0.0062,
+        0.0963
+      ],
+      "p_perm": 0.0203,
+      "win_tie_loss": [
+        39,
+        20,
+        19
+      ],
+      "needs": 78
+    },
+    {
+      "a": "T1 (s42)",
+      "b": "Qwen3-0.6B",
+      "slice": "unseen",
+      "diff": 0.0037,
+      "ci": [
+        -0.0661,
+        0.0599
+      ],
+      "p_perm": 0.9389,
+      "win_tie_loss": [
+        4,
+        14,
+        3
+      ],
+      "needs": 21
+    },
+    {
+      "a": "T1 (s42)",
+      "b": "Qwen3-0.6B",
+      "slice": "seen",
+      "diff": 0.0247,
+      "ci": [
+        -0.028,
+        0.076
+      ],
+      "p_perm": 0.37,
+      "win_tie_loss": [
+        35,
+        18,
+        25
+      ],
+      "needs": 78
+    },
+    {
+      "a": "T2R",
+      "b": "BM25",
+      "slice": "unseen",
+      "diff": 0.0663,
+      "ci": [
+        -0.026,
+        0.177
+      ],
+      "p_perm": 0.2885,
+      "win_tie_loss": [
+        6,
+        11,
+        4
+      ],
+      "needs": 21
+    },
+    {
+      "a": "T2R",
+      "b": "BM25",
+      "slice": "seen",
+      "diff": 0.1639,
+      "ci": [
+        0.0982,
+        0.2255
+      ],
+      "p_perm": 0.0001,
+      "win_tie_loss": [
+        44,
+        20,
+        14
+      ],
+      "needs": 78
+    },
+    {
+      "a": "NLI on B4",
+      "b": "Qwen3-4B",
+      "slice": "unseen",
+      "diff": 0.0337,
+      "ci": [
+        -0.0352,
+        0.112
+      ],
+      "p_perm": 0.4776,
+      "win_tie_loss": [
+        5,
+        13,
+        3
+      ],
+      "needs": 21
+    },
+    {
+      "a": "NLI on B4",
+      "b": "Qwen3-4B",
+      "slice": "seen",
+      "diff": 0.0291,
+      "ci": [
+        -0.0096,
+        0.0673
+      ],
+      "p_perm": 0.1524,
+      "win_tie_loss": [
+        30,
+        21,
+        27
+      ],
+      "needs": 78
+    }
+  ],
+  "template_defect": {
+    "test_queries": 27,
+    "needs_affected": 27,
+    "per_split": {
+      "train": 53,
+      "dev": 24,
+      "test": 27
+    },
+    "clean_ndcg@10": {
+      "BM25": 0.1877,
+      "Qwen3-0.6B": 0.2536,
+      "Qwen3-4B": 0.3064,
+      "Hybrid B4": 0.2849,
+      "T1 (s42)": 0.2775,
+      "NLI on B4": 0.3428,
+      "T2R": 0.3575
+    },
+    "clean_comparisons": [
+      {
+        "a": "NLI on B4",
+        "b": "Hybrid B4",
+        "diff": 0.0499,
+        "ci": [
+          0.0106,
+          0.0899
+        ],
+        "needs": 99
+      },
+      {
+        "a": "T2R",
+        "b": "T1 (s42)",
+        "diff": 0.0713,
+        "ci": [
+          0.0326,
+          0.113
+        ],
+        "needs": 99
+      },
+      {
+        "a": "T2R",
+        "b": "Qwen3-4B",
+        "diff": 0.04,
+        "ci": [
+          0.0023,
+          0.0795
+        ],
+        "needs": 99
+      },
+      {
+        "a": "T2R",
+        "b": "BM25",
+        "diff": 0.1515,
+        "ci": [
+          0.0969,
+          0.2098
+        ],
+        "needs": 99
+      },
+      {
+        "a": "T1 (3-seed avg)",
+        "b": "T2 (3-seed avg)",
+        "diff": 0.0817,
+        "ci": [
+          0.0499,
+          0.1175
+        ],
+        "needs": 99
+      },
+      {
+        "a": "Reranker-4B",
+        "b": "Hybrid B4",
+        "diff": -0.0962,
+        "ci": [
+          -0.1448,
+          -0.0535
+        ],
+        "needs": 99
+      }
+    ]
+  },
+  "test_signatures_in_train": 98
+}

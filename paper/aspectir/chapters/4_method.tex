@@ -1,0 +1,101 @@
+\section{Method}
+\label{sec:method}
+
+Figure~\ref{fig:pipeline} shows the two parts of the system. At query time, a first stage retrieves a candidate pool and an NLI model rescores it constraint by constraint. Offline, the same benchmark supplies training groups for contrastive fine-tuning of the first-stage retriever.
+
+\begin{figure*}[t]
+  \centering
+  \begin{tikzpicture}[
+      font=\footnotesize,
+      box/.style={draw=black!55, rounded corners=3pt, align=center, inner sep=3pt,
+                  text width=2.5cm, minimum height=1.12cm, fill=white},
+      key/.style={box, draw=blue!65!black, line width=0.9pt, fill=oursbg},
+      arr/.style={-{Stealth[length=4.5pt]}, black!65, line width=0.6pt},
+      lane/.style={rounded corners=4pt, fill=black!4, draw=none},
+      lab/.style={font=\scriptsize\bfseries, text=black!55, anchor=north west, inner sep=3pt},
+      note/.style={font=\scriptsize, text=black!60, fill=black!4, inner sep=1.5pt},
+      node distance=0.42cm
+    ]
+    % ---------------- query-time lane
+    \node[box] (q) {\textbf{Query}\\``Great food but\\poor service.''};
+    \node[box, right=of q] (fs) {\textbf{First stage}\\BM25, dense or\\RRF hybrid; top 100};
+    \node[key, right=of fs] (nli) {\textbf{NLI per constraint}\\{\scriptsize\mbox{$s(d,c)=\max_{h}P_{\mathrm{ent}}$}}\\{\scriptsize cached per sentence}};
+    \node[box, right=of nli] (agg) {\textbf{Aggregate}\\{\scriptsize\mbox{$C(d,q)=\prod_{c} s(d,c)$}}};
+    \node[key, right=of agg] (fuse) {\textbf{Fuse and rank}\\$(1{-}\lambda)\,\mathrm{mm}(\mathrm{IR})$\\$+\,\lambda\,\mathrm{mm}(C)$};
+    \node[box, below=0.45cm of q] (parse) {\textbf{Parser}\\\textit{food}\pos,\ \textit{service}\negp\\{\scriptsize falls back on failure}};
+    \draw[arr] (q) -- (fs);
+    \draw[arr] (fs) -- (nli);
+    \draw[arr] (nli) -- (agg);
+    \draw[arr] (agg) -- (fuse);
+    \draw[arr] (q) -- (parse);
+    \draw[arr] (parse.east) -| node[note, pos=0.36] {one hypothesis bank per constraint} (nli.south);
+    \draw[arr] (fs.north) -- ++(0,0.3) -| node[note, pos=0.3] {first-stage score IR$(d,q)$} (fuse.north);
+    % ---------------- training lane
+    \node[box, below=1.35cm of parse] (gold) {\textbf{Gold ABSA labels}\\MAMS, ACOS};
+    \node[box, right=of gold] (bench) {\textbf{Benchmark}\\signatures, templates,\\AND qrels (Eq.~\ref{eq:rel})};
+    \node[box, right=of bench] (mine) {\textbf{Negative miner}\\BM25 candidates typed\\by violated constraint};
+    \node[box, right=of mine] (grp) {\textbf{Matched groups}\\1 positive,\\$K{=}4$ negatives};
+    \node[box, right=of grp] (lora) {\textbf{LoRA training}\\Qwen3-Embedding;\\T1 topical, T2 typed};
+    \draw[arr] (gold) -- (bench);
+    \draw[arr] (bench) -- (mine);
+    \draw[arr] (mine) -- (grp);
+    \draw[arr] (grp) -- (lora);
+    \draw[arr, dashed] (lora.north) -- ++(0,0.55) -| node[note, pos=0.25] {T1 adapter becomes the first stage of T2R} (fs.south);
+    % ---------------- lanes
+    \begin{scope}[on background layer]
+      \node[lane, fit=(q)(fs)(nli)(agg)(fuse)(parse), inner xsep=6pt, inner ysep=7pt,
+            label={[lab]north west:QUERY TIME (offline GPU, no network)}] (laneA) {};
+      \node[lane, fit=(gold)(bench)(mine)(grp)(lora), inner xsep=6pt, inner ysep=7pt,
+            label={[lab]north west:OFFLINE: BENCHMARK AND TRAINING}] (laneB) {};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{System overview. At query time (top), a first stage retrieves 100 candidates. A deterministic parser turns the query into constraints. A 0.14B NLI cross-encoder scores one declarative hypothesis bank per constraint, the per-constraint scores are multiplied, and the result is fused with the min--max normalized first-stage score. Offline (bottom), the benchmark supplies training groups whose negatives are either topical (T1) or typed by the violated constraint (T2). The fine-tuned retriever can replace the dense first stage (T2R). Highlighted boxes are the components that carry the gains.}
+  \label{fig:pipeline}
+\end{figure*}
+
+\subsection{First-stage retrieval}
+\label{sec:first-stage}
+
+We use four first stages. \textbf{B1} is BM25 \citep{robertson-zaragoza-2009-bm25} with $k_1{=}1.5$ and $b{=}0.75$ over a documented alphanumeric tokenizer. \textbf{B2} is all-MiniLM-L6-v2 \citep{wang-etal-2020-minilm,reimers-gurevych-2019-sentence}. \textbf{B3} is Qwen3-Embedding at 0.6B and 4B \citep{zhang-etal-2025-qwen3emb}, with last-token pooling and the query instruction from the model card; it scores by cosine similarity. \textbf{B4} fuses BM25 and Qwen3-Embedding-0.6B by reciprocal rank fusion \citep{cormack-etal-2009-rrf}, $\mathrm{RRF}(d)=\sum_{r}1/(60+\mathrm{rank}_r(d))$. All rankings break ties by document id.
+
+\subsection{Constraint-level NLI reranking}
+\label{sec:nli}
+
+\paragraph{Scoring a constraint.}
+For a constraint $c=(a,p)$, the hypothesis bank $H(c)$ contains declarative statements about the aspect, ``The $a$ was $w$.'', one for each polarity word $w$. There are five positive words (\textit{good}, \textit{great}, \textit{excellent}, \textit{delicious}, \textit{friendly}), six negative words (\textit{bad}, \textit{terrible}, \textit{poor}, \textit{awful}, \textit{disappointing}, \textit{rude}) and three neutral words (\textit{okay}, \textit{average}, \textit{so-so}). The constraint score is the highest entailment probability over the bank,
+\begin{equation}
+  s(d,c)=\max_{h\in H(c)}P_{\mathrm{NLI}}(\textsc{entail}\mid d,h),
+\end{equation}
+and an aspect-only constraint takes the maximum over the three polarities. The scorer is \texttt{cross-encoder/nli-deberta-v3-small}, a DeBERTa-v3-small model \citep[about 0.14B parameters;][]{he-etal-2023-debertav3} fine-tuned for NLI. The entailment index is read from the model configuration rather than hard-coded. Scores depend only on the sentence and the hypothesis, so each sentence's grid of aspect--polarity scores is computed once and cached, not recomputed for every query.
+
+\paragraph{Binding the hypothesis to the aspect.}
+The first hypothesis form we tried named the reviewer: ``The reviewer expresses a negative opinion about food.'' On the sentence ``The food was delicious but the service was terrible'', the NLI model entails this hypothesis with probability 0.993. It reads the sentence's overall negativity and attaches it to the wrong aspect. The declarative form ``The food was bad.'' receives 0.006. We therefore use declarative banks. The version with the word lists above (\textit{decl-v2}) was selected on a 120-sentence dev sample, where it raised aspect--sentiment pair micro-F1 from 0.204 to 0.248 over a smaller bank, and was then frozen.
+
+\paragraph{Aggregation and fusion.}
+A query's constraint scores are combined by product, mean or minimum; product is the dev choice for every pool, $C(d,q)=\prod_{c\in q}s(d,c)$. Within the top-100 pool of each query, the reranked score is
+\begin{equation}
+  S(d,q)=(1-\lambda)\,\mathrm{mm}\bigl(\mathrm{IR}(d,q)\bigr)+\lambda\,\mathrm{mm}\bigl(C(d,q)\bigr),
+\end{equation}
+where $\mathrm{mm}$ is min--max normalization within the pool. We call the result \textbf{O3} when applied to an untrained first stage and \textbf{T2R} when applied to the fine-tuned T1 retriever (Section~\ref{sec:training}).
+
+\paragraph{Where the constraints come from.}
+At inference, constraints come from a deterministic parser. It matches lexicon aliases of aspects and binds each sentiment word to the nearest aspect. When parsing fails, the system returns the unchanged first-stage ranking and records the failure. Gold constraints are never substituted silently; they appear only in an analysis track labeled as such (Section~\ref{sec:res-transfer}). On test, the parser recovers the gold constraints for 171 of the 198 queries. The other 27 are the defective template of Section~\ref{sec:task}, which it reads as positive without reporting a failure. The paraphrase track measures the parser on free wording.
+
+\subsection{Contrastive fine-tuning with typed or topical negatives}
+\label{sec:training}
+
+\paragraph{Objective.}
+A training group holds a query $q$, one relevant sentence $d^{+}$ and $K{=}4$ explicit negatives $d^{-}_{1..K}$. The loss is the grouped contrastive objective \citep{oord-etal-2018-cpc}
+\begin{equation}
+  \mathcal{L}=-\log\frac{e^{\cos(q,d^{+})/\tau}}{e^{\cos(q,d^{+})/\tau}+\sum_{j=1}^{K}e^{\cos(q,d^{-}_j)/\tau}},
+\end{equation}
+with $\tau{=}0.05$ and no in-batch negatives, so gradient accumulation never enlarges the negative pool. We train LoRA adapters \citep{hu-etal-2022-lora} on Qwen3-Embedding (rank 32, $\alpha{=}64$, dropout 0.05, all attention and MLP projections, learning rate $2{\times}10^{-5}$). At 0.6B the adapter has 20.2M trainable parameters, 3.3\% of the model.
+
+\paragraph{Candidates and false negatives.}
+Candidates are the top-100 BM25 results over the training collection. Before any selection we remove every sentence that is relevant to \emph{any} query variant of the same need, which excludes 2,235 candidates. Each remaining candidate is classified against the query's constraints by a deterministic precedence: \emph{polarity reversal} (every requested aspect is annotated, none is satisfied, and at least one carries the opposite polarity), then \emph{partial satisfaction}, then \emph{aspect substitution} (a requested aspect is missing and another aspect carries the requested polarity), then \emph{annotation missing} (a requested aspect is annotated, but the requested opinion is neither satisfied nor fully reversed), and finally \emph{topical} (no requested aspect is annotated). Appendix~\ref{app:templates} gives the full definitions.
+
+\paragraph{Arms.}
+\textbf{T1 (topical)} takes the four highest-scored candidates of the topical class.\footnote{The preregistered protocol described T1 as the top-scored non-relevant candidates with no type quota. The implementation that produced every T1 number restricts the quota to the topical class, with the shared fallback described here. We report what was run.} \textbf{T2 (typed)} takes one candidate per class in score order and keeps the first $K{=}4$. When a quota cannot be filled, both arms add up to two of the highest-scored remaining candidates of any class. The ablations \textbf{A1}, \textbf{A2} and \textbf{A3} remove the polarity-reversal, partial-satisfaction and aspect-substitution quota respectively, and give the freed slot to the topical class.
+
+\paragraph{Matched design.}
+For each query we build up to ten groups that cycle through its relevant sentences as positives; the negatives of a query are the same in every group, because candidates are re-sorted by score before selection. We keep the 1,000 group positions that admit four negatives \emph{in every arm}. All arms therefore see identical queries, positives, budgets (64 optimizer steps of 32 groups) and $K$. They differ only in which negatives fill the four slots. The central T1/T2 runs use seeds 42, 123 and 456. We repeat the comparison at 4$\times$ the budget (256 steps), on Qwen3-Embedding-4B, and in-domain on rest16 (500 aligned groups, seed 42).

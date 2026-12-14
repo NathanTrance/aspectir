@@ -1,0 +1,26 @@
+# MATCHED-BUDGET run (auto-generated 2026-12-13): identical 1000 groups-by-position
+# across all styles, K=4 explicit negatives. See docs/decisions.md D-018.
+offline: true
+data_dir: data/raw
+prepared_dir: data/prepared
+runs_dir: runs
+cache_dir: data/cache
+
+training:
+  model_path: models/Qwen__Qwen3-Embedding-0.6B
+  groups_file: groups_matched_t2.jsonl
+  lora_r: 32
+  lora_alpha: 64
+  lora_dropout: 0.05
+  lr: 2.0e-5
+  epochs: 2
+  max_length: 256
+  microbatch_groups: 4
+  grad_accumulation: 8
+  temperature: 0.05
+  explicit_negatives_per_group: 4
+  seeds: [456]
+  torch_dtype: bfloat16
+
+llm:
+  mode: disabled

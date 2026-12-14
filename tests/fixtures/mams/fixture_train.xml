@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Sentences>
+  <sentence id="1001">
+    <text>The food was delicious but the service was terrible .</text>
+    <aspectTerms>
+      <aspectTerm term="food" polarity="positive" from="4" to="8"/>
+      <aspectTerm term="service" polarity="negative" from="33" to="40"/>
+    </aspectTerms>
+    <aspectCategories>
+      <aspectCategory category="food" polarity="positive"/>
+      <aspectCategory category="service" polarity="negative"/>
+    </aspectCategories>
+  </sentence>
+  <sentence id="1002">
+    <text>The food was delicious and the staff were friendly .</text>
+    <aspectTerms>
+      <aspectTerm term="food" polarity="positive" from="4" to="8"/>
+      <aspectTerm term="staff" polarity="positive" from="28" to="33"/>
+    </aspectTerms>
+    <aspectCategories>
+      <aspectCategory category="food" polarity="positive"/>
+      <aspectCategory category="service" polarity="positive"/>
+    </aspectCategories>
+  </sentence>
+  <sentence id="1003">
+    <text>The service was quick but the food was bland .</text>
+    <aspectTerms>
+      <aspectTerm term="service" polarity="positive" from="4" to="11"/>
+      <aspectTerm term="food" polarity="negative" from="28" to="32"/>
+    </aspectTerms>
+    <aspectCategories>
+      <aspectCategory category="service" polarity="positive"/>
+      <aspectCategory category="food" polarity="negative"/>
+    </aspectCategories>
+  </sentence>
+  <sentence id="1004">
+    <text>The decor was beautiful and the music was lovely .</text>
+    <aspectTerms>
+      <aspectTerm term="decor" polarity="positive" from="4" to="9"/>
+      <aspectTerm term="music" polarity="positive" from="33" to="38"/>
+    </aspectTerms>
+    <aspectCategories>
+      <aspectCategory category="ambience" polarity="positive"/>
+    </aspectCategories>
+  </sentence>
+  <sentence id="1005">
+    <text>The prices are average for the area .</text>
+    <aspectTerms>
+      <aspectTerm term="prices" polarity="neutral" from="4" to="10"/>
+    </aspectTerms>
+    <aspectCategories>
+      <aspectCategory category="price" polarity="neutral"/>
+    </aspectCategories>
+  </sentence>
+  <sentence id="1006">
+    <text>The service was quick but the food was bland and the room was noisy .</text>
+    <aspectTerms/>
+    <aspectCategories>
+      <aspectCategory category="service" polarity="positive"/>
+      <aspectCategory category="food" polarity="negative"/>
+      <aspectCategory category="ambience" polarity="negative"/>
+    </aspectCategories>
+  </sentence>
+  <sentence id="1007">
+    <text>Food is always fresh here , never disappointing .</text>
+    <aspectTerms/>
+    <aspectCategories>
+      <aspectCategory category="food" polarity="positive"/>
+    </aspectCategories>
+  </sentence>
+  <sentence id="1008">
+    <text>Waiters ignore you and the dishes arrive cold .</text>
+    <aspectTerms/>
+    <aspectCategories>
+      <aspectCategory category="service" polarity="negative"/>
+      <aspectCategory category="food" polarity="negative"/>
+    </aspectCategories>
+  </sentence>
+  <sentence id="1009">
+    <text>The dish was delicious but the service was terrible .</text>
+    <aspectTerms/>
+    <aspectCategories>
+      <aspectCategory category="food" polarity="positive"/>
+      <aspectCategory category="service" polarity="negative"/>
+    </aspectCategories>
+  </sentence>
+</Sentences>

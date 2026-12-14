@@ -1,0 +1,17 @@
+# Opinion-aware reranking over identical candidate pools (machine A or B).
+offline: true
+
+data_dir: data/raw
+prepared_dir: data/prepared
+runs_dir: runs
+cache_dir: data/cache
+
+retrieval:
+  candidate_k: 100
+
+evaluation:
+  primary_metric: ndcg@10
+  ks: [10, 100]
+
+llm:
+  mode: disabled

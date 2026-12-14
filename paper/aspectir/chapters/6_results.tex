@@ -1,0 +1,185 @@
+\section{Results}
+\label{sec:results}
+
+\begin{table*}[t]
+  \centering
+  \small
+  \setlength{\tabcolsep}{5pt}
+  \begin{tabular}{@{}llccccc@{}}
+    \toprule
+    ID & System & nDCG@10 & MRR@10 & P@10 & R@100 & MAP@100 \\
+    \midrule
+    \multicolumn{7}{@{}l}{\textit{First stage}} \\
+    B1 & BM25 & .167 & .211 & .125 & .576 & .111 \\
+    B2 & MiniLM-L6-v2 dense & .212 & .290 & .141 & .612 & .144 \\
+    B3 & Qwen3-Embedding-0.6B, frozen & .222 & .280 & .152 & .638 & .159 \\
+    B3 & Qwen3-Embedding-4B, frozen & .269 & .325 & .175 & .673 & .185 \\
+    B4 & Hybrid: BM25 + Qwen3-0.6B (RRF) & .252 & .316 & .165 & .668 & .175 \\
+    \midrule
+    \multicolumn{7}{@{}l}{\textit{Generic cross-encoder reranking of the B4 pool}} \\
+    B5 & Qwen3-Reranker-4B & .158 & .203 & .122 & .668 & .108 \\
+    \midrule
+    \multicolumn{7}{@{}l}{\textit{Fine-tuned retrievers (Qwen3-Embedding-0.6B + LoRA, mean of 3 seeds)}} \\
+    T1 & Topical negatives & .238 & .293 & .175 & \second{.716} & .172 \\
+    T2 & Typed negatives & .157 & .241 & .123 & .508 & .093 \\
+    \midrule
+    \multicolumn{7}{@{}l}{\textit{Constraint-level NLI reranking (ours; one dev-frozen configuration per pool)}} \\
+    O3 & NLI on B1 ($\lambda{=}0.8$) & .287 & .372 & .176 & .576 & .198 \\
+    O3 & NLI on B3-0.6B ($\lambda{=}0.4$) & .272 & .351 & .159 & .638 & .205 \\
+    O3 & NLI on B4 ($\lambda{=}0.5$) & \second{.299} & \second{.373} & \second{.179} & .668 & \second{.221} \\
+    \rowcolor{oursbg}
+    T2R & NLI on T1, seed 42 ($\lambda{=}0.4$) & \best{.310} & \best{.390} & \best{.197} & \best{.718} & \best{.231} \\
+    \bottomrule
+  \end{tabular}
+  \caption{MAMS-ACSA test results (99 needs, 198 queries). Each row is a single test pass of a configuration frozen on dev. Best in bold, second underlined. Rerankers reorder the top 100 of their pool, so their R@100 equals the pool's. Differences with confidence intervals are in Figure~\ref{fig:forest} and Table~\ref{tab:sig}.}
+  \label{tab:main}
+\end{table*}
+
+\subsection{Main results}
+\label{sec:res-main}
+
+Table~\ref{tab:main} gives the full comparison. Dense retrieval improves on BM25, and fusing the two in the hybrid (B4, 0.252) is better than either alone. Scale helps the frozen retriever: Qwen3-Embedding-4B reaches 0.269, the best first stage. On nDCG@10, every run with the NLI reranker scores above every run without it, although NLI on the 0.6B dense pool clears the frozen 4B retriever by only 0.004. T2R is best on nDCG@10, MRR@10, P@10 and MAP@100 (its Recall@100 is that of its T1 pool), at 0.310 nDCG@10, an 86\% relative gain over BM25. Its retriever has 0.6B parameters and its reranker 0.14B, against 4B for the strongest frozen retriever, and its margin over that retriever is significant after correction ($+0.042$, 95\% CI $[0.004, 0.077]$, Holm-adjusted $p{=}0.033$; Table~\ref{tab:sig}). Section~\ref{sec:res-unseen} shows that this margin comes from constraint signatures seen in dev. NLI reranking of the untrained hybrid pool reaches 0.299, which is $+0.030$ over the frozen 4B model but with a confidence interval that includes zero ($[-0.002, 0.065]$).
+
+\paragraph{Robustness to the template defect.}
+Excluding the 27 test queries whose wording contradicts their labels (Section~\ref{sec:task}) raises every system's score but changes no conclusion (Appendix~\ref{app:sig}, Table~\ref{tab:clean}). On the remaining 171 queries, NLI reranking still improves the hybrid pool ($+0.050$, CI $[0.011, 0.090]$), and T2R still beats T1 ($+0.071$) and the frozen 4B retriever ($+0.040$, CI $[0.002, 0.080]$). T1 still beats T2 ($+0.082$), and the generic 4B reranker still degrades its pool ($-0.096$).
+
+\subsection{NLI reranking helps every pool; generic reranking hurts}
+\label{sec:res-rerank}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/fig_forest.pdf}
+  \caption{Paired differences in test nDCG@10 over the 99 needs, with 95\% bootstrap intervals. Blue: interval above zero; red: below zero; gray: includes zero. (a) NLI reranking improves each of four pools, and a generic 4B reranker degrades the same hybrid pool. (b) Topical negatives beat typed negatives under every MAMS condition; on rest16 the sign flips and the interval includes zero.}
+  \label{fig:forest}
+\end{figure}
+
+Figure~\ref{fig:forest}a isolates the reranker by comparing each reranked run with its own candidate pool. The NLI reranker improves all four pools. The largest gain is on BM25 ($+0.120$, CI $[0.067, 0.174]$), whose ranking carries the least semantic signal, and the smallest on the hybrid ($+0.047$, CI $[0.010, 0.087]$). On the hybrid pool the reranked run wins on 35 needs, ties on 39 and loses on 25. The generic Qwen3-Reranker, given the identical hybrid pool, \emph{lowers} it: by 0.094 at 4B on test (CI $[-0.136, -0.050]$) and, on dev, by 0.013 at 0.6B and 0.080 at 4B. A larger generic reranker is worse here, not better. Its training objective asks whether a passage is relevant to the query, and a sentence about the right aspects with the wrong polarity looks highly relevant. The NLI reranker instead asks a separate yes/no question per constraint and needs every answer to be yes. Appendix~\ref{app:lambda} shows that this signal alone carries the gain: on the BM25 pool, dev nDCG@10 rises monotonically with the weight on the NLI score, from 0.162 at $\lambda{=}0$ to 0.268 at $\lambda{=}1$.
+
+\subsection{Typed hard negatives hurt the retriever}
+\label{sec:res-neg}
+
+\begin{table}[t]
+  \centering
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    \multicolumn{5}{@{}l}{\textit{(a) T1 vs.\ T2 across conditions (test nDCG@10)}} \\
+    Condition & Frozen & T1 & T2 & $\Delta$ (T1$-$T2) \\
+    \midrule
+    0.6B, 3 seeds & .222 & .238 & .157 & $+.081$\ci{.049}{.113} \\
+    0.6B, 4$\times$ steps & .222 & .236 & .155 & $+.080$\ci{.044}{.119} \\
+    4B & .269 & .253 & .170 & $+.083$\ci{.042}{.123} \\
+    rest16, seed 42$^{\ddagger}$ & .426 & .385 & .404 & $-.019$\ci{-.045}{.008} \\
+    \midrule
+    \multicolumn{5}{@{}l}{\textit{(b) Quota ablations (0.6B, seed 42)}} \\
+    Arm & nDCG & R@100 & & $\Delta$ vs.\ T2 \\
+    \midrule
+    T2 (all types) & .162 & .519 & & --- \\
+    A1 ($-$reversal) & .180 & .563 & & $+.018$\ci{.006}{.033} \\
+    A2 ($-$partial) & .180 & .582 & & $+.018$\ci{.008}{.028} \\
+    A3 ($-$subst.) & .170 & .536 & & $+.008$\ci{.000}{.017} \\
+    T1 (topical only) & .242 & .718 & & $+.080$\ci{.047}{.113} \\
+    \bottomrule
+  \end{tabular}
+  \caption{Composition of hard negatives at a matched budget. Intervals are 95\% paired bootstrap over needs (45 needs on rest16, 99 otherwise). In (b), each ablation removes one typed quota and gives the slot to the topical class. $^{\ddagger}$Frozen rest16 value from the decision log (D-020).}
+  \label{tab:neg}
+\end{table}
+
+We expected negatives typed by the violated constraint to teach the retriever the constraints. Table~\ref{tab:neg} and Figure~\ref{fig:forest}b show the opposite. With identical queries, positives, budgets and $K$, topical negatives beat typed negatives by 0.081 nDCG@10 averaged over three seeds (CI $[0.049, 0.113]$; 53 needs won, 15 lost). The seeds agree closely: T1 scores $0.238 \pm 0.004$ and T2 $0.157 \pm 0.006$. Quadrupling the training budget leaves the gap unchanged ($+0.080$), and the 4B backbone reproduces it ($+0.083$). Removing any single typed quota helps a little, and each freed slot goes to the topical class: A1 and A2 gain 0.018 over T2, A3 0.008. No partial mixture comes close to T1.
+
+\paragraph{Typed negatives damage recall, not only ranking.}
+The recall column of Table~\ref{tab:main} locates the damage. T2 lowers Recall@100 to 0.508, below the frozen model (0.638) and even below BM25 (0.576). The adapter does not merely reorder the top of the list: it distorts the embedding space for the whole collection. Each ablation recovers part of that recall (0.536 to 0.582). Two facts suggest why. First, typed negatives are not easier by score: restricting the typed picks to BM25's top 10 produced a byte-identical adapter, because every typed pick already ranks there. Second, a typed negative for one need is a relevant sentence for a neighboring need whose query differs by a word or two. A partial match for ``\textit{food}\pos{} and \textit{service}\negp'' is relevant to ``\textit{food}\pos''; a polarity reversal for ``\textit{food}\pos'' is relevant to ``\textit{food}\negp''. Contrastive pressure at $\tau{=}0.05$ asks a single vector per sentence to encode polarity and conjunction, which bi-encoders represent poorly \citep{weller-etal-2024-nevir}. Topical negatives ask only for aspect matching, which a bi-encoder can represent. We present this as the explanation most consistent with the evidence, not a proven mechanism.
+
+\paragraph{The effect is corpus-dependent.}
+On rest16, under the same matched protocol, T2 scores slightly above T1 ($-0.019$, CI $[-0.045, 0.008]$, $p{=}0.18$, one seed). The difference is not significant, and both adapters stay below the frozen base model (0.426). The typed classes are sparser on rest16, so its T2 groups fall back to topical negatives more often. We therefore claim only that typed quotas substantially hurt on MAMS, and not that they hurt in general.
+
+\subsection{What nDCG hides: polarity sensitivity}
+\label{sec:res-diag}
+
+\begin{table}[t]
+  \centering
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    System & nDCG$\uparrow$ & Mismatch$\downarrow$ & Partial$\downarrow$ & Flip$\uparrow$ \\
+    \midrule
+    BM25 & .167 & .224 & \best{.227} & .056 \\
+    Hybrid (B4) & .252 & .259 & .274 & .028 \\
+    T1 (seed 42) & .242 & .270 & .282 & .083 \\
+    NLI on B4 & .299 & \best{.192} & .288 & .106 \\
+    \rowcolor{oursbg}
+    T2R & \best{.310} & .224 & .297 & \best{.206} \\
+    \bottomrule
+  \end{tabular}
+  \caption{Diagnostics at rank 10 on test. Mismatch: share of top-10 results with the opposite polarity on a requested aspect. Partial: share satisfying only some constraints. Flip: paired-flip accuracy over 180 sentence--pair items.}
+  \label{tab:diag}
+\end{table}
+
+Table~\ref{tab:diag} shows how the systems fail, which nDCG alone does not reveal. Paired-flip accuracy isolates polarity sensitivity: a sentence must follow its polarity when the query's polarity flips. The hybrid retriever beats BM25 by 0.085 nDCG@10, yet scores \emph{lower} than BM25 on flip accuracy (0.028 against 0.056). It retrieves sentences that mention the requested aspects without telling their polarities apart. The NLI reranker raises flip accuracy, and on the T1 pool it reaches 0.206, almost four times BM25. Reranking the hybrid pool is also the only method that reduces polarity mismatch below BM25. The partial-constraint rate stays between 0.23 and 0.30 for every system and even grows slightly with nDCG. Sentences that satisfy one constraint but not the other remain everyone's residual error. On the component level, the NLI scorer is strong on explicit polarities and weak on neutral ones (pair micro-F1 0.214 on test; Appendix~\ref{app:opinion}).
+
+\subsection{Transfer and parsing}
+\label{sec:res-transfer}
+
+\begin{table}[t]
+  \centering
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    \multicolumn{4}{@{}l}{\textit{(a) MAMS T1 adapter, zero-shot (test, 0.6B)}} \\
+    Target & Frozen & Adapted & $\Delta$ \\
+    \midrule
+    Laptop-ACOS & .317 & .256 & $-.061$ \\
+    Restaurant-ACOS & .426 & .365 & $-.061$ \\
+    \midrule
+    \multicolumn{4}{@{}l}{\textit{(b) LLM paraphrases (dev, BM25 pool)}} \\
+    Track & \multicolumn{3}{c}{nDCG@10} \\
+    \midrule
+    BM25 & \multicolumn{3}{c}{.166} \\
+    NLI, parsed constraints & \multicolumn{3}{c}{.221} \\
+    NLI, gold constraints$^{\dagger}$ & \multicolumn{3}{c}{.264} \\
+    \bottomrule
+  \end{tabular}
+  \caption{(a) The adapter lowers retrieval on both other corpora, including the restaurant one. (b) On LLM-written queries the deterministic parser becomes the bottleneck. $^{\dagger}$Analysis track only; gold constraints are never used in deployed results.}
+  \label{tab:transfer}
+\end{table}
+
+Fine-tuning does not transfer (Table~\ref{tab:transfer}a). Applied zero-shot, the MAMS-trained T1 adapter lowers nDCG@10 by 0.061 on Laptop-ACOS and by the same amount on Restaurant-ACOS, a corpus from the same domain. The adapter specializes to MAMS's constraint distribution and loses general representation. The NLI reranker needs no training: its inputs are any sentence and a domain lexicon of aspects. We did not, however, evaluate it on the ACOS corpora.
+
+The parser is the weak point outside the template distribution (Table~\ref{tab:transfer}b). It recovers the gold constraints for every template query except the 27 defective ones, but for only 42\% of the LLM paraphrases. Twelve of the 150 fail outright and fall back to the first stage; the silent misparses cost more. Reranking with the parsed constraints still gains 0.055 over BM25, and gold constraints would add another 0.044, nearly as much again. Robust constraint parsing is the most direct route to further gains.
+
+\subsection{Seen and unseen constraint signatures}
+\label{sec:res-unseen}
+
+\begin{table}[t]
+  \centering
+  \small
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    System & All & Seen & Unseen \\
+    \midrule
+    BM25 & .167 & .179 & .122 \\
+    Qwen3-Embedding-0.6B & .222 & .248 & .121 \\
+    Qwen3-Embedding-4B & .269 & .290 & .190 \\
+    Hybrid (B4) & .252 & .273 & .173 \\
+    T1 (seed 42) & .242 & .273 & .125 \\
+    NLI on B4 & .299 & .319 & \best{.224} \\
+    \rowcolor{oursbg}
+    T2R & \best{.310} & \best{.343} & .189 \\
+    \midrule
+    \multicolumn{4}{@{}l}{\textit{Paired differences, 95\% CI}} \\
+    NLI on B4 $-$ B4 & $+.047$ & $+.046^{\ast}$ & $+.051$ \\
+    T2R $-$ Qwen3-4B & $+.042$ & $+.053^{\ast}$ & $-.001$ \\
+    T1 $-$ Qwen3-0.6B & $+.020$ & $+.025$ & $+.004$ \\
+    \bottomrule
+  \end{tabular}
+  \caption{Test nDCG@10 by whether a need's signature also occurs in dev. Seen: 78 needs, 156 queries, 25.0 relevant sentences per query. Unseen: 21 needs, 42 queries, 1.4 relevant sentences per query. $^{\ast}$95\% interval excludes zero; no unseen-slice difference does. Intervals are in Appendix~\ref{app:sig}.}
+  \label{tab:unseen}
+\end{table}
+
+Because development and test share 78 of 99 needs (Section~\ref{sec:task}), we split the test set by whether a need's signature occurs in dev (Table~\ref{tab:unseen}). The 21 unseen needs are a different regime. They have 1.4 relevant sentences per query, against 25.0 for seen needs, and every system scores lower on them. Candidate coverage is not the problem: the hybrid pool's Recall@100 on unseen queries is 0.77. Three observations bound the main results.
+
+First, the margin of T2R over the frozen 4B retriever comes from seen signatures ($+0.053$, CI $[0.006, 0.096]$). On unseen signatures the two tie ($-0.001$, CI $[-0.057, 0.056]$). Second, the fine-tuned retriever's small advantage over its frozen base disappears on unseen signatures ($+0.004$), consistent with its negative transfer to other corpora. Third, the reranker's own gain keeps its size: $+0.051$ on unseen needs against $+0.046$ on seen needs. NLI reranking of the hybrid pool is the best system on the unseen slice. With 21 needs, however, its interval includes zero ($[-0.013, 0.121]$; 5 wins, 13 ties, 3 losses), so the slice supports the reranker's robustness only as a direction. The scoped claim is therefore that the reranking gain is significant on covered signatures and similar in size, but unproven, on novel ones. The advantage over a larger frozen retriever holds only on covered signatures.

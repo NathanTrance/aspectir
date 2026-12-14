@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Sentences>
+  <sentence id="2001">
+    <text>The food was fantastic but the service was horrendous .</text>
+    <aspectTerms>
+      <aspectTerm term="pasta" polarity="positive" from="4" to="9"/>
+      <aspectTerm term="waiter" polarity="negative" from="31" to="37"/>
+    </aspectTerms>
+    <aspectCategories>
+      <aspectCategory category="food" polarity="positive"/>
+      <aspectCategory category="service" polarity="negative"/>
+    </aspectCategories>
+  </sentence>
+  <sentence id="2002">
+    <text>Great atmosphere but overpriced drinks .</text>
+    <aspectTerms/>
+    <aspectCategories>
+      <aspectCategory category="ambience" polarity="positive"/>
+      <aspectCategory category="price" polarity="negative"/>
+    </aspectCategories>
+  </sentence>
+  <sentence id="2003">
+    <text>The dish was delicious but the service was terrible .</text>
+    <aspectTerms/>
+    <aspectCategories>
+      <aspectCategory category="food" polarity="positive"/>
+      <aspectCategory category="service" polarity="negative"/>
+    </aspectCategories>
+  </sentence>
+  <sentence id="2004">
+    <text>Nothing special about the place , just average meals .</text>
+    <aspectTerms/>
+    <aspectCategories>
+      <aspectCategory category="food" polarity="neutral"/>
+    </aspectCategories>
+  </sentence>
+</Sentences>
