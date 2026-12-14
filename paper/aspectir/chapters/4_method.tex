@@ -1,7 +1,7 @@
 \section{Method}
 \label{sec:method}
 
-Figure~\ref{fig:pipeline} shows the two parts of the system. At query time, a first stage retrieves a candidate pool and an NLI model rescores it constraint by constraint. Offline, the same benchmark supplies training groups for contrastive fine-tuning of the first-stage retriever.
+Figure~\ref{fig:pipeline} shows the two parts of the system. At query time, a first stage retrieves a candidate pool and an NLI model rescores it constraint by constraint. For training, the same benchmark supplies training groups for contrastive fine-tuning of the first-stage retriever.
 
 \begin{figure*}[t]
   \centering
@@ -44,12 +44,12 @@ Figure~\ref{fig:pipeline} shows the two parts of the system. At query time, a fi
     % ---------------- lanes
     \begin{scope}[on background layer]
       \node[lane, fit=(q)(fs)(nli)(agg)(fuse)(parse), inner xsep=6pt, inner ysep=7pt,
-            label={[lab]north west:QUERY TIME (offline GPU, no network)}] (laneA) {};
+            label={[lab]north west:QUERY TIME}] (laneA) {};
       \node[lane, fit=(gold)(bench)(mine)(grp)(lora), inner xsep=6pt, inner ysep=7pt,
-            label={[lab]north west:OFFLINE: BENCHMARK AND TRAINING}] (laneB) {};
+            label={[lab]north west:BENCHMARK AND TRAINING}] (laneB) {};
     \end{scope}
   \end{tikzpicture}
-  \caption{System overview. At query time (top), a first stage retrieves 100 candidates. A deterministic parser turns the query into constraints. A 0.14B NLI cross-encoder scores one declarative hypothesis bank per constraint, the per-constraint scores are multiplied, and the result is fused with the min--max normalized first-stage score. Offline (bottom), the benchmark supplies training groups whose negatives are either topical (T1) or typed by the violated constraint (T2). The fine-tuned retriever can replace the dense first stage (T2R). Highlighted boxes are the components that carry the gains.}
+  \caption{System overview. At query time (top), a first stage retrieves 100 candidates. A deterministic parser turns the query into constraints. A 0.14B NLI cross-encoder scores one declarative hypothesis bank per constraint, the per-constraint scores are multiplied, and the result is fused with the min--max normalized first-stage score. For training (bottom), the benchmark supplies training groups whose negatives are either topical (T1) or typed by the violated constraint (T2). The fine-tuned retriever can replace the dense first stage (T2R). Highlighted boxes are the components that carry the gains.}
   \label{fig:pipeline}
 \end{figure*}
 

@@ -144,14 +144,12 @@ The training arms:
 
 **Paraphrase track.**
 - DeepSeek-V4.1-Flash wrote two paraphrases per dev need. It saw constraints and aliases only, never review text or relevance labels.
-- 99 requests at concurrency 1.
+- 99 requests; outputs cached.
 - 150 paraphrases accepted and 48 rejected.
 
 **Implementation.**
-- A CPU machine with network access prepares data and calls the teacher.
-- An offline A100-40GB machine trains and evaluates.
-- A checksummed bundle is the only bridge between them.
-- Metrics recomputed on both machines are identical.
+- Training and evaluation run on a single GPU; LoRA training fits at both model sizes.
+- Almost every number is recomputed from per-query run files by a released script (§9 lists the exceptions).
 
 ## 6. Results
 

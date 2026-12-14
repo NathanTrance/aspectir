@@ -43,7 +43,7 @@ Each signature is rendered by two deterministic templates (Appendix~\ref{app:tem
 \end{table}
 
 \paragraph{Audits and freezing.}
-Sentences have no ids in the source files, so we derive stable ids from a hash of the normalized text. Exact duplicates that span train and a held-out split are removed from the train side. Near duplicates (token Jaccard $\geq 0.90$) are flagged, never silently dropped. Development and test collections share no sentence. The benchmark, its manifest and SHA-256 checksums are frozen before any test run, and a dataset bundle carries them from the data-preparation machine to the offline GPU machine.
+Sentences have no ids in the source files, so we derive stable ids from a hash of the normalized text. Exact duplicates that span train and a held-out split are removed from the train side. Near duplicates (token Jaccard $\geq 0.90$) are flagged, never silently dropped. Development and test collections share no sentence. The benchmark, its manifest and SHA-256 checksums are frozen before any test run.
 
 \paragraph{Properties worth knowing.}
 Relevance is dense for common aspects: a test query has 20 relevant sentences on average and up to 291 (Appendix~\ref{app:templates}). Because needs are an exhaustive list of the signatures each split supports, development and test overlap heavily: 78 of the 99 test needs also occur in dev, and 151 of the 182 distinct test query strings occur verbatim in dev. We exploit this overlap rather than hide it. The 21 test needs absent from dev form a held-out slice (Section~\ref{sec:res-unseen}). Finally, label-derived relevance is a proxy: a missing annotation is not a verified absence of opinion (see Limitations).

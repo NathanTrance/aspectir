@@ -318,15 +318,14 @@ text(s, 0.6, 4.85, 12.1, 1.0, [
 
 # =============== 5. Architecture ===============
 s = new_slide("System: retrieve by topic, rerank by opinion",
-    "Kiến trúc hai làn. Làn offline: từ nhãn gold dựng benchmark, đào hard negative (T1 lấy negative chủ đề – câu không nhắc khía cạnh được hỏi; T2 lấy mỗi loại vi phạm một câu), "
-    "huấn luyện LoRA cho Qwen3-Embedding. Làn truy vấn chạy trên máy A100 không có mạng: first stage BM25 + dense gộp bằng RRF lấy top-100; "
-    "parser tách truy vấn thành ràng buộc; mô hình NLI nhỏ chấm từng giả thuyết; cuối cùng trộn điểm theo λ chọn trên dev. "
-    "Dữ liệu chỉ đi từ máy A sang máy B qua bundle có checksum.")
+    "Kiến trúc hai làn. Làn huấn luyện: từ nhãn gold dựng benchmark, đào hard negative (T1 lấy negative chủ đề – câu không nhắc khía cạnh được hỏi; T2 lấy mỗi loại vi phạm một câu), "
+    "huấn luyện LoRA cho Qwen3-Embedding. Làn truy vấn: first stage BM25 + dense gộp bằng RRF lấy top-100; "
+    "parser tách truy vấn thành ràng buộc; mô hình NLI nhỏ chấm từng giả thuyết; cuối cùng trộn điểm theo λ chọn trên dev.")
 drop_body(s)
 box(s, 0.45, 1.15, 12.45, 2.05, fill=RGBColor(0xF3, 0xF4, 0xF6), line=None)
-text(s, 0.6, 1.2, 6, 0.35, "OFFLINE: BENCHMARK AND TRAINING", size=12, bold=True, color=QUIET)
+text(s, 0.6, 1.2, 6, 0.35, "BENCHMARK AND TRAINING", size=12, bold=True, color=QUIET)
 box(s, 0.45, 3.55, 12.45, 2.95, fill=RGBColor(0xF3, 0xF4, 0xF6), line=None)
-text(s, 0.6, 3.6, 8, 0.35, "QUERY TIME (OFFLINE A100, NO NETWORK)", size=12, bold=True, color=QUIET)
+text(s, 0.6, 3.6, 8, 0.35, "QUERY TIME", size=12, bold=True, color=QUIET)
 cw, cg, cx0 = 2.7, 0.42, 0.7
 cols = [cx0 + i * (cw + cg) for i in range(4)]
 ra, rb, rc, bh = 1.6, 3.98, 5.25, 1.1
@@ -497,7 +496,7 @@ table(s, 7.0, 1.7, 5.85, [
     ["O3 with gold constraints (analysis only)", "0.264"]], [4.35, 1.5], size=14)
 text(s, 7.0, 3.6, 2.4, 1.0, "42%", size=54, bold=True, color=RED)
 text(s, 9.3, 3.7, 3.55, 1.2, "exact constraint match on LLM-written queries (templates: all but 27 defective)", size=15)
-text(s, 7.0, 4.9, 5.85, 1.2, "Teacher (DeepSeek, concurrency 1) sees only constraints and lexicon aliases, never reviews or qrels; 150 accepted, 48 rejected.",
+text(s, 7.0, 4.9, 5.85, 1.2, "The LLM teacher sees only constraints and lexicon aliases, never reviews or qrels; 150 accepted, 48 rejected.",
      size=13, color=QUIET)
 
 # =============== 10b. Evaluation design ===============
@@ -596,7 +595,7 @@ done = ["Deterministic, audited benchmark (MAMS + 2 ACOS corpora)",
         "10+ systems: BM25, dense, hybrid, generic and NLI rerankers",
         "Negative-sampling study: 3 seeds, ablations, 4B, 4× budget",
         "Transfer, paraphrase track, diagnostic metrics",
-        "Offline two-machine pipeline, tests, cross-machine determinism",
+        "Reproducible pipeline: tests, frozen benchmark, scripted statistics",
         "ACL-style report; numbers recomputed from run files"]
 remaining = ["Human qrel audit (30 min) → Cohen's kappa",
              "Fix the “praising” template and re-run",
