@@ -13,6 +13,10 @@
   - The shared Claude Doc report is synced to the paper (rev 25): corrected CIs, topical/typed naming, the template defect, a ticked fix list and the new next steps.
   - The author is shown as the full name only, pending final author details.
 
+- **Public repo** `NathanTrance/aspectir` created. Infrastructure identifiers are redacted (D-025). The real values are in the git-ignored `docs/private/` and `.env.remote`. The run files under `results/raw_metrics/` are tracked. A Windows-only bundle-path bug is fixed, so pytest passes (104, 1 skipped) along with the offline smoke test.
+- **Hardware setup hidden** from the paper (the Fig. 2 lanes and §5), from `docs/report.md` and from the long deck.
+- **5-minute deck** `Progress_Update_5min.pptx`, built by `scripts/build_slides_short.py`. It has 6 slides: title, task and benchmark, approach, results, learned and next, thanks.
+
 ## Open
 - Fix the "praising" template (`benchmark/build.py`) and re-run (a new benchmark version).
 - Signature-disjoint 5-fold CV evaluation (handoff prompt in the session plan).

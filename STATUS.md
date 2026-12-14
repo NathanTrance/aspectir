@@ -1,6 +1,6 @@
 # STATUS
 
-**Last updated:** 2026-12-14 (ACL report in paper/aspectir; audit corrections D-024)
+**Last updated:** 2026-12-14 (ACL report in paper/aspectir; audit corrections D-024; public repo NathanTrance/aspectir, D-025)
 **Milestone:** Core complete + robustness upgrades in. Ready for presentation.
 
 ## FINAL TEST LEADERBOARD (MAMS-ACSA; dev-frozen single passes)
@@ -30,6 +30,7 @@
 
 - `paper/aspectir/` — ACL-format report (authoritative); `docs/report.md` mirrors it
 - `docs/slides_outline.md` — map of the 15-slide deck (paper refs + likely questions)
+- `Progress_Update_5min.pptx` — 6-slide, 5-minute update (`scripts/build_slides_short.py`)
 - `results/figures/*.png` + `results/raw_metrics/**` (62 files: every metrics/curve/meta, no TREC dumps)
 - `docs/review/qrel_audit_sheet.csv` — your 30-min human audit → `python scripts/audit_kappa.py`
 - Zip: `WebMining-export-<date>.zip` (git tree + results/), GitHub-ready (`opencode.jsonc` & infra docs excluded; secret-scan clean)

@@ -6,7 +6,8 @@ constraint (food positive **and** service negative), not just sentences about
 food and service.
 
 - **Report:** `paper/aspectir/` (ACL format, `bash compile.sh`); markdown mirror in `docs/report.md`.
-- **Slides:** `Progress_Report_AspectIR.pptx` (full progress report).
+- **Slides:** `Progress_Report_AspectIR.pptx` (full progress report, `scripts/build_slides.py`) and
+  `Progress_Update_5min.pptx` (5-minute update, `scripts/build_slides_short.py`).
 
 ## Main results (MAMS-ACSA test, nDCG@10)
 

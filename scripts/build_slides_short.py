@@ -1,0 +1,291 @@
+"""Build the 5-minute progress-update deck from the slide template.
+
+Usage: python scripts/build_slides_short.py TEMPLATE.pptx OUT.pptx
+
+Six slides: title, task + benchmark, approach, results, learned + next, thanks.
+Numbers match paper/aspectir (MAMS-ACSA test, nDCG@10). Template setup and
+drawing helpers follow scripts/build_slides.py.
+"""
+import copy, sys
+from pptx import Presentation
+from pptx.util import Inches, Pt
+from pptx.dml.color import RGBColor
+from pptx.enum.text import PP_ALIGN, MSO_ANCHOR
+from pptx.enum.shapes import MSO_SHAPE, MSO_CONNECTOR
+from pptx.chart.data import CategoryChartData
+from pptx.enum.chart import XL_CHART_TYPE, XL_LABEL_POSITION
+from pptx.oxml.ns import qn
+from lxml import etree
+
+SRC, OUT = sys.argv[1], sys.argv[2]
+
+NAVY = RGBColor(0x00, 0x37, 0x6F)
+INK = RGBColor(0x22, 0x22, 0x22)
+QUIET = RGBColor(0x5F, 0x67, 0x73)
+RED = RGBColor(0xC0, 0x00, 0x00)
+GREEN = RGBColor(0x2E, 0x7D, 0x32)
+GREY = RGBColor(0xA6, 0xAE, 0xB8)
+DARK = RGBColor(0x40, 0x40, 0x40)
+GOOD = RGBColor(0xE2, 0xEF, 0xDA)
+BAD = RGBColor(0xFC, 0xE4, 0xE4)
+TINT = RGBColor(0xE8, 0xEE, 0xF6)
+WHITE = RGBColor(0xFF, 0xFF, 0xFF)
+
+prs = Presentation(SRC)
+slides = list(prs.slides)
+layout = slides[1].slide_layout                      # "Section Header": navy title band + body
+sldnum_xml = None
+for sh in slides[1].shapes:
+    if sh.is_placeholder and sh.placeholder_format.idx == 12:
+        sldnum_xml = copy.deepcopy(sh._element)
+
+
+def set_runs(shape, lines):
+    paras = shape.text_frame.paragraphs
+    for p, line in zip(paras, lines):
+        p.runs[0].text = line
+        for r in p.runs[1:]:
+            r._r.getparent().remove(r._r)
+    for p in paras[len(lines):]:
+        p._p.getparent().remove(p._p)
+
+
+# ---- title slide (keep template art, swap words) ----
+t1, t2 = [sh for sh in slides[0].shapes if sh.has_text_frame and sh.text_frame.text.strip()][:2]
+set_runs(t1, ["Aspect–sentiment opinion retrieval"])
+set_runs(t2, ["Progress update — Web Mining", "Nhat Hong Tran"])
+slides[0].notes_slide.notes_text_frame.text = (
+    "Em chào thầy và các bạn. Em xin cập nhật nhanh tiến độ đồ án Web Mining: tìm câu review "
+    "theo ràng buộc khía cạnh – cảm xúc.")
+
+# ---- keep only the title and thank-you slides from the template ----
+keep = {0, 17}
+sldIdLst = prs.slides._sldIdLst
+for i, sldId in enumerate(list(sldIdLst)):
+    if i not in keep:
+        prs.part.drop_rel(sldId.rId)
+        sldIdLst.remove(sldId)
+thanks_id = list(sldIdLst)[-1]
+list(prs.slides)[-1].notes_slide.notes_text_frame.text = "Em xin cảm ơn thầy và các bạn đã lắng nghe."
+
+
+# ---------------- helpers ----------------
+def new_slide(title, notes):
+    s = prs.slides.add_slide(layout)
+    s.shapes.title.text = title
+    if sldnum_xml is not None:
+        s.shapes._spTree.append(copy.deepcopy(sldnum_xml))
+    s.notes_slide.notes_text_frame.text = notes
+    for ph in [p for p in s.placeholders if p.placeholder_format.idx == 13]:
+        ph._element.getparent().remove(ph._element)
+    return s
+
+
+def text(s, x, y, w, h, runs, size=16, color=INK, bold=False, align=PP_ALIGN.LEFT,
+         anchor=MSO_ANCHOR.TOP, italic=False):
+    tb = s.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
+    tf = tb.text_frame
+    tf.word_wrap = True
+    tf.vertical_anchor = anchor
+    tf.margin_left = tf.margin_right = Inches(0.05)
+    lines = runs if isinstance(runs, list) else [runs]
+    for i, line in enumerate(lines):
+        p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+        p.alignment = align
+        for k, part in enumerate(line.split("**")):
+            if not part:
+                continue
+            r = p.add_run()
+            r.text = part
+            r.font.size = Pt(size)
+            r.font.bold = bold or (k % 2 == 1)
+            r.font.italic = italic
+            r.font.color.rgb = color
+    return tb
+
+
+def box(s, x, y, w, h, fill=None, line=GREY, lw=1.25):
+    shp = s.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(x), Inches(y), Inches(w), Inches(h))
+    shp.adjustments[0] = 0.08
+    if fill is None:
+        shp.fill.background()
+    else:
+        shp.fill.solid()
+        shp.fill.fore_color.rgb = fill
+    if line is None:
+        shp.line.fill.background()
+    else:
+        shp.line.color.rgb = line
+        shp.line.width = Pt(lw)
+    shp.shadow.inherit = False
+    shp.text_frame.text = ""
+    return shp
+
+
+def label_box(s, x, y, w, h, name, lines, fill=None, line=GREY, lw=1.25, name_size=16, size=14):
+    shp = box(s, x, y, w, h, fill=fill, line=line, lw=lw)
+    tf = shp.text_frame
+    tf.word_wrap = True
+    tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+    tf.margin_left = tf.margin_right = Inches(0.08)
+    p = tf.paragraphs[0]
+    p.alignment = PP_ALIGN.CENTER
+    r = p.add_run(); r.text = name; r.font.size = Pt(name_size); r.font.bold = True; r.font.color.rgb = INK
+    for ln in lines:
+        p = tf.add_paragraph(); p.alignment = PP_ALIGN.CENTER
+        r = p.add_run(); r.text = ln; r.font.size = Pt(size); r.font.color.rgb = QUIET
+    return shp
+
+
+def arrow(s, pts, color=DARK):
+    """polyline of straight connectors; arrowhead on the last segment"""
+    for i in range(len(pts) - 1):
+        (x1, y1), (x2, y2) = pts[i], pts[i + 1]
+        c = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Inches(x1), Inches(y1), Inches(x2), Inches(y2))
+        c.line.color.rgb = color
+        c.line.width = Pt(1.5)
+        if i == len(pts) - 2:
+            te = etree.SubElement(c.line._get_or_add_ln(), qn("a:tailEnd"))
+            te.set("type", "triangle"); te.set("w", "med"); te.set("len", "med")
+
+
+def dot(s, x, y, d, label, fill, size=14):
+    c = s.shapes.add_shape(MSO_SHAPE.OVAL, Inches(x), Inches(y), Inches(d), Inches(d))
+    c.fill.solid(); c.fill.fore_color.rgb = fill; c.line.fill.background(); c.shadow.inherit = False
+    tf = c.text_frame
+    tf.text = label
+    tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
+    p = tf.paragraphs[0]; p.alignment = PP_ALIGN.CENTER
+    r = p.runs[0]; r.font.size = Pt(size); r.font.bold = True; r.font.color.rgb = WHITE
+    return c
+
+
+# =============== 2. Task + benchmark ===============
+s = new_slide("The task: match opinions, not just topics",
+    "Bài toán: người dùng hỏi 'great food but poor service' muốn câu khen đồ ăn VÀ chê phục vụ. "
+    "Câu nói về đồ ăn và phục vụ thôi là chưa đủ: câu thứ hai khen cả hai, câu thứ ba không nhắc đồ ăn, "
+    "nên đều không liên quan. Em dựng benchmark từ nhãn gold của bộ dữ liệu MAMS: trên tập test có 99 nhu cầu, "
+    "198 truy vấn và 400 câu review; một câu chỉ được tính là liên quan khi thỏa mọi ràng buộc.")
+text(s, 0.6, 1.2, 7.0, 0.4, "Example query", size=14, color=QUIET, bold=True)
+box(s, 0.6, 1.6, 7.0, 0.75, fill=TINT, line=NAVY, lw=1.5)
+text(s, 0.75, 1.68, 6.7, 0.6, "“Great food but poor service”   →   food +  AND  service −",
+     size=18, bold=True, color=NAVY, anchor=MSO_ANCHOR.MIDDLE)
+cands = [
+    ("The food was delicious but the service was terrible.", "Relevant: both hold", GOOD, GREEN),
+    ("Great food and very friendly staff.", "Not relevant: service is positive", BAD, RED),
+    ("Poor service, but the music was great.", "Not relevant: food is not mentioned", BAD, RED),
+]
+yy = 2.65
+for sent, verdict, fill, vc in cands:
+    box(s, 0.6, yy, 7.0, 1.0, fill=fill, line=None)
+    text(s, 0.75, yy + 0.08, 6.7, 0.45, sent, size=16)
+    text(s, 0.75, yy + 0.52, 6.7, 0.4, verdict, size=14, color=vc, bold=True)
+    yy += 1.15
+box(s, 8.1, 1.2, 4.75, 5.0, fill=TINT, line=None)
+text(s, 8.35, 1.35, 4.3, 0.45, "Our benchmark", size=18, bold=True, color=NAVY)
+text(s, 8.35, 1.8, 4.3, 0.7, "built from the gold aspect–sentiment labels of MAMS", size=14, color=QUIET)
+for k, (num, lab) in enumerate([("99", "test information needs"), ("198", "test queries"),
+                                ("400", "review sentences to search")]):
+    y = 2.55 + k * 0.85
+    text(s, 8.35, y, 1.5, 0.75, num, size=32, bold=True, color=NAVY, anchor=MSO_ANCHOR.MIDDLE)
+    text(s, 9.55, y, 3.2, 0.75, lab, size=15, anchor=MSO_ANCHOR.MIDDLE)
+text(s, 8.35, 5.15, 4.3, 0.9, "A sentence counts only if **every** constraint holds.", size=15)
+
+# =============== 3. Approach ===============
+s = new_slide("Approach: retrieve by topic, then check each opinion",
+    "Cách làm có hai bước. Bước một lấy 100 câu ứng viên theo chủ đề bằng BM25 kết hợp dense retriever. "
+    "Bước hai tách truy vấn thành ràng buộc, rồi dùng một mô hình NLI nhỏ có sẵn kiểm tra từng ràng buộc, "
+    "ví dụ câu 'The service was bad.' có suy ra được từ review hay không. Cuối cùng trộn điểm chủ đề với điểm ý kiến. "
+    "Một chi tiết quan trọng: giả thuyết phải nói thẳng về khía cạnh, nếu không cảm xúc chung của cả câu sẽ lấn át. "
+    "Retriever ở bước một có thể fine-tune thêm bằng LoRA.")
+bw, bh, gap, x0, y0 = 2.75, 1.35, 0.45, 0.6, 1.55
+xs = [x0 + i * (bw + gap) for i in range(4)]
+label_box(s, xs[0], y0, bw, bh, "Query", ["“great food but", "poor service”"])
+label_box(s, xs[1], y0, bw, bh, "1. Find candidates", ["BM25 + dense retriever", "top-100 by topic"])
+label_box(s, xs[2], y0, bw, bh, "2. Check each opinion", ["“The food was good.”", "“The service was bad.”"],
+          fill=TINT, line=NAVY, lw=2)
+label_box(s, xs[3], y0, bw, bh, "3. Final ranking", ["topic score", "+ opinion score"])
+for i in range(3):
+    arrow(s, [(xs[i] + bw + 0.04, y0 + bh / 2), (xs[i + 1] - 0.04, y0 + bh / 2)])
+py = 3.45
+label_box(s, xs[0], py, bw, 1.15, "Query parser", ["food +, service −"])
+arrow(s, [(xs[0] + bw / 2, y0 + bh), (xs[0] + bw / 2, py)])
+mid2 = xs[2] + bw / 2
+arrow(s, [(xs[0] + bw, py + 0.575), (mid2, py + 0.575), (mid2, y0 + bh)])
+text(s, xs[1] + 0.15, py + 0.17, 2.6, 0.35, "constraints", size=13, color=QUIET)
+box(s, 0.6, 5.0, 12.15, 1.15, fill=TINT, line=None)
+text(s, 0.8, 5.08, 11.8, 1.0, [
+    "**Opinion check:** a small off-the-shelf NLI model (0.14B) asks whether each statement follows from the review.",
+    "**Design detail:** the statement must name the aspect directly (“The food was bad.”); otherwise the "
+    "sentence’s overall mood leaks in. The first-stage retriever can also be fine-tuned (LoRA)."], size=15)
+
+# =============== 4. Results ===============
+s = new_slide("Results so far: the opinion check gives the biggest gain",
+    "Kết quả trên tập test của MAMS, thước đo nDCG@10. BM25 đạt 0,167. Thêm bước kiểm tra ý kiến bằng NLI "
+    "đưa hybrid từ 0,252 lên 0,299, và trên retriever 0,6B đã fine-tune đạt 0,310, hơn BM25 khoảng 86%. "
+    "Pipeline nhỏ này vượt mô hình embedding 4B đóng băng (0,269), nhưng lợi thế đó đến từ các loại truy vấn "
+    "đã gặp khi tinh chỉnh; trên loại truy vấn mới thì hai bên ngang nhau.")
+cats = ["BM25", "Dense retriever (0.6B)", "Hybrid (BM25 + dense)", "Frozen 4B embedding model",
+        "Hybrid + opinion check", "Fine-tuned 0.6B + opinion check"]
+vals = [0.1670, 0.2215, 0.2516, 0.2685, 0.2986, 0.3102]
+cd = CategoryChartData(); cd.categories = cats; cd.add_series("Test nDCG@10", vals)
+gf = s.shapes.add_chart(XL_CHART_TYPE.BAR_CLUSTERED, Inches(0.5), Inches(1.2), Inches(8.2), Inches(5.0), cd)
+ch = gf.chart
+ch.font.size = Pt(13); ch.font.color.rgb = INK; ch.has_legend = False; ch.has_title = False
+va = ch.value_axis
+va.has_major_gridlines = True
+va.major_gridlines.format.line.color.rgb = RGBColor(0xE3, 0xE6, 0xEA)
+va.format.line.fill.background()
+va.tick_labels.font.color.rgb = QUIET; va.tick_labels.font.size = Pt(12)
+va.maximum_scale = 0.35; va.minimum_scale = 0
+va.tick_labels.number_format = '0.00'; va.tick_labels.number_format_is_linked = False
+ca = ch.category_axis
+ca.format.line.color.rgb = GREY; ca.tick_labels.font.size = Pt(13); ca.has_major_gridlines = False
+plot = ch.plots[0]
+plot.gap_width = 55
+for i, c in enumerate([GREY, GREY, GREY, DARK, NAVY, NAVY]):
+    pt = plot.series[0].points[i]
+    pt.format.fill.solid(); pt.format.fill.fore_color.rgb = c; pt.format.line.fill.background()
+plot.has_data_labels = True
+dl = plot.data_labels
+dl.number_format = '0.000'; dl.number_format_is_linked = False
+dl.font.size = Pt(13); dl.font.color.rgb = INK; dl.position = XL_LABEL_POSITION.OUTSIDE_END
+text(s, 0.6, 6.25, 8.0, 0.4, "MAMS test set, nDCG@10 (higher is better)", size=13, color=QUIET)
+text(s, 9.1, 1.4, 3.8, 1.0, "+86%", size=54, bold=True, color=NAVY)
+text(s, 9.1, 2.4, 3.8, 0.8, "over BM25 (0.310 vs 0.167)", size=16)
+text(s, 9.1, 3.45, 3.8, 1.0, "5× smaller", size=40, bold=True, color=NAVY, anchor=MSO_ANCHOR.BOTTOM)
+text(s, 9.1, 4.45, 3.8, 1.3, "0.6B retriever + 0.14B opinion check beats a frozen 4B retriever (0.310 vs 0.269)*",
+     size=16)
+text(s, 9.1, 5.75, 3.8, 0.8, "* on query types seen during tuning", size=13, color=QUIET, italic=True)
+
+# =============== 5. Learned + next ===============
+s = new_slide("What we learned and what comes next",
+    "Bài học: kiểm tra từng ràng buộc quan trọng hơn kích thước mô hình. Hard negative chọn theo ràng buộc bị vi phạm "
+    "lại không giúp; negative chủ đề đơn giản huấn luyện tốt hơn. Giới hạn hiện tại: truy vấn sinh từ template, "
+    "nhãn liên quan lấy từ nhãn ABSA, và loại truy vấn mới khó hơn. Việc tiếp theo: kiểm tra nhãn thủ công, "
+    "sửa một template truy vấn rồi chạy lại, đánh giá trên loại truy vấn chưa gặp, và làm parser truy vấn tốt hơn.")
+text(s, 0.6, 1.2, 6.2, 0.45, "What we learned", size=20, bold=True, color=NAVY)
+learned = [("1", "Checking each constraint matters more than model size."),
+           ("2", "Hard negatives chosen by the violated constraint did not help; simple topical negatives trained better."),
+           ("3", "Limits: template queries and label-based relevance; new query types are harder.")]
+yy = 1.8
+for num, body in learned:
+    dot(s, 0.6, yy, 0.55, num, NAVY, size=16)
+    text(s, 1.35, yy - 0.15, 5.3, 0.85, body, size=16, anchor=MSO_ANCHOR.MIDDLE)
+    yy += 1.3
+text(s, 7.2, 1.2, 5.6, 0.45, "Next steps", size=20, bold=True, color=NAVY)
+nxt = ["Human check of the relevance labels",
+       "Fix one query template and re-run",
+       "Evaluate on query types never seen in tuning",
+       "A more robust query parser"]
+yy = 1.8
+for item in nxt:
+    dot(s, 7.2, yy + 0.065, 0.42, "→", DARK, size=13)
+    text(s, 7.8, yy - 0.15, 5.0, 0.85, item, size=16, anchor=MSO_ANCHOR.MIDDLE)
+    yy += 1.3
+
+# ---- move thank-you slide to the end ----
+sldIdLst.remove(thanks_id)
+sldIdLst.append(thanks_id)
+prs.save(OUT)
+print("saved", OUT, len(prs.slides), "slides")
