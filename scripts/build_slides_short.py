@@ -55,7 +55,7 @@ def set_runs(shape, lines):
 # ---- title slide (keep template art, swap words) ----
 t1, t2 = [sh for sh in slides[0].shapes if sh.has_text_frame and sh.text_frame.text.strip()][:2]
 set_runs(t1, ["Aspect–sentiment opinion retrieval"])
-set_runs(t2, ["Progress update — Web Mining", "Nhat Hong Tran"])
+set_runs(t2, ["Progress update — Web Mining", "Group 1"])
 slides[0].notes_slide.notes_text_frame.text = (
     "Em chào thầy và các bạn. Em xin cập nhật nhanh tiến độ đồ án Web Mining: tìm câu review "
     "theo ràng buộc khía cạnh – cảm xúc.")

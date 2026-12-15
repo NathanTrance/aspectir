@@ -46,7 +46,7 @@ def set_runs(shape, lines):
 
 t1, t2 = [sh for sh in slides[0].shapes if sh.has_text_frame and sh.text_frame.text.strip()][:2]
 set_runs(t1, ["Aspect–sentiment opinion retrieval"])
-set_runs(t2, ["Progress report — Web Mining", "Nhat Hong Tran"])
+set_runs(t2, ["Progress report — Web Mining", "Group 1"])
 slides[0].notes_slide.notes_text_frame.text = (
     "Em chào thầy và các bạn. Hôm nay em báo cáo tiến độ đồ án Web Mining: truy hồi câu review theo ràng buộc "
     "khía cạnh – cảm xúc, ví dụ \"đồ ăn ngon nhưng phục vụ kém\". Em sẽ trình bày bài toán, benchmark, hệ thống, "
