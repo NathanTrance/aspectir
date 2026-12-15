@@ -1,0 +1,74 @@
+# Presentation script — 5-minute progress update
+
+Deck: `Progress_Update_5min.pptx` (6 slides). Total ≈ 5 minutes at a normal pace.
+
+| Slide | Content | Time |
+|---|---|---|
+| 1 | Title | ≈ 10 s |
+| 2 | The task | ≈ 60 s |
+| 3 | Approach | ≈ 75 s |
+| 4 | Results | ≈ 75 s |
+| 5 | What we learned and next steps | ≈ 60 s |
+| 6 | Thank you | ≈ 5 s |
+
+If you are running long, drop the "design detail" paragraph on slide 3 first (saves ≈ 15 s).
+
+---
+
+## Slide 1 — Title (≈ 10 s)
+
+Em chào thầy và các bạn. Hôm nay em xin cập nhật nhanh tiến độ đồ án Web Mining của em: truy hồi câu review theo ràng buộc khía cạnh – cảm xúc.
+
+## Slide 2 — The task (≈ 60 s)
+
+Khi người dùng tìm "great food but poor service", họ không chỉ muốn những câu *nói về* đồ ăn và phục vụ, mà muốn câu **khen đồ ăn VÀ chê phục vụ**.
+
+Nhìn ba câu ví dụ bên trái: câu đầu thỏa cả hai ràng buộc, nên là câu liên quan. Câu thứ hai khen đồ ăn nhưng lại khen luôn phục vụ, nên sai một ràng buộc. Câu thứ ba chê phục vụ nhưng không hề nhắc đến đồ ăn. Các hệ tìm kiếm dựa trên từ khóa hay chủ đề rất dễ xếp hai câu sai này lên cao, vì chúng chứa đúng những từ như "great", "poor", "service".
+
+Vì chưa có benchmark sẵn cho bài toán này, em tự dựng một benchmark từ nhãn khía cạnh – cảm xúc có sẵn của bộ dữ liệu MAMS. Tập test có 99 nhu cầu thông tin, 198 truy vấn và 400 câu review, và một câu chỉ được tính là liên quan khi thỏa **mọi** ràng buộc.
+
+## Slide 3 — Approach (≈ 75 s)
+
+Cách làm của em gồm hai bước chính.
+
+**Bước một**, tìm ứng viên theo chủ đề: em kết hợp BM25 với một dense retriever để lấy 100 câu ứng viên. Bước này đảm bảo câu nói đúng chủ đề, nhưng chưa kiểm tra cảm xúc. Song song đó, một parser tách truy vấn thành các ràng buộc, ví dụ food dương, service âm.
+
+**Bước hai** là phần chính: với mỗi ràng buộc, em dùng một mô hình NLI nhỏ có sẵn, khoảng 0,14 tỷ tham số, để hỏi: câu "The food was good." có suy ra được từ review này không? Câu "The service was bad." có suy ra được không? Câu nào thỏa tất cả mới được điểm cao. Cuối cùng em trộn điểm chủ đề với điểm ý kiến để ra bảng xếp hạng.
+
+Một chi tiết thiết kế quan trọng: câu kiểm tra phải nói thẳng về khía cạnh. Nếu viết kiểu "người viết có ý kiến tiêu cực về đồ ăn" thì mô hình bị cảm xúc chung của cả câu đánh lừa. Ngoài ra, retriever ở bước một có thể fine-tune thêm bằng LoRA.
+
+## Slide 4 — Results (≈ 75 s)
+
+Đây là kết quả trên tập test, thước đo nDCG@10, càng cao càng tốt.
+
+BM25 đạt 0,167. Các dense retriever và hybrid tốt hơn, khoảng 0,22 đến 0,25. Khi thêm bước kiểm tra ý kiến, hybrid tăng lên 0,299, và với retriever 0,6 tỷ tham số đã fine-tune thì đạt 0,310, cao hơn BM25 khoảng 86%.
+
+Điểm em muốn nhấn mạnh: pipeline này nhỏ hơn khoảng 5 lần nhưng vẫn vượt một mô hình embedding 4 tỷ tham số dùng nguyên bản, 0,310 so với 0,269. Tuy nhiên, như chú thích bên dưới, lợi thế này chủ yếu có trên những loại truy vấn đã xuất hiện khi tinh chỉnh; với loại truy vấn hoàn toàn mới thì hai bên ngang nhau. Vì vậy em xem đây là kết quả hứa hẹn, chưa phải kết luận cuối cùng.
+
+## Slide 5 — What we learned and next steps (≈ 60 s)
+
+Em rút ra ba điều.
+
+**Một**, với bài toán này, kiểm tra từng ràng buộc một cách tường minh quan trọng hơn việc dùng mô hình lớn hơn.
+
+**Hai**, em từng kỳ vọng rằng huấn luyện với hard negative chọn theo đúng ràng buộc bị vi phạm sẽ giúp mô hình học ràng buộc tốt hơn, nhưng thực nghiệm cho thấy điều ngược lại: negative theo chủ đề đơn giản lại huấn luyện tốt hơn. Đây là một kết quả âm, và em báo cáo đầy đủ.
+
+**Ba**, giới hạn hiện tại: truy vấn được sinh từ template, nhãn liên quan lấy từ nhãn có sẵn chứ chưa có người kiểm tra, và các loại truy vấn mới vẫn khó hơn.
+
+Bước tiếp theo: kiểm tra thủ công một mẫu nhãn, sửa một template truy vấn rồi chạy lại, đánh giá trên các loại truy vấn chưa gặp khi tinh chỉnh, và làm parser truy vấn tốt hơn.
+
+## Slide 6 — Thank you (≈ 5 s)
+
+Em xin cảm ơn thầy và các bạn đã lắng nghe, em rất mong nhận được góp ý.
+
+---
+
+## Likely questions
+
+| Question | Answer |
+|---|---|
+| Sao không dùng LLM để rerank? | Em chưa thử reranker dạng LLM lớn; mục tiêu là một cách rẻ, chạy cục bộ. Một reranker tổng quát 4B em đã thử lại làm kết quả tệ hơn (0,158 so với 0,252), vì nó chấm độ liên quan chủ đề chứ không kiểm tra từng ràng buộc. So sánh với LLM là hướng tiếp theo. |
+| Benchmark có nhỏ không? | 99 nhu cầu test là mức bình thường, vì các track TREC thường dùng khoảng 50 topic. Kho 400 câu thì nhỏ, nhưng đó là split chính thức của MAMS. Điểm yếu thật là loại truy vấn trùng giữa tuning và test, nên em đã đo riêng trên loại truy vấn mới. |
+| Nhãn có đáng tin không? | Nhãn lấy từ nhãn gold ABSA nên là xấp xỉ. Bước tiếp theo là kiểm tra thủ công và tính độ đồng thuận (Cohen's kappa). |
+| "Fix one query template" là lỗi gì? | Một template viết "praising" cho cả nhu cầu tiêu cực, ảnh hưởng 27/198 truy vấn test. Bỏ các truy vấn này thì mọi kết quả chính vẫn giữ nguyên; em sẽ sửa và chạy lại. |
+| Sao hard negative theo ràng buộc lại tệ hơn? | Giải thích hợp lý nhất: một câu là negative cho truy vấn này lại là câu liên quan của truy vấn lân cận, nên mô hình bị dạy sai. Recall@100 giảm từ 0,64 xuống 0,51. |
