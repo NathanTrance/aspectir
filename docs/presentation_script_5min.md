@@ -10,6 +10,7 @@ Deck: `Progress_Update_5min.pptx` (6 slides). The full script runs ≈ 5 min 20 
 | 4 | Results | ≈ 70 s |
 | 5 | What we learned, next steps | ≈ 80 s |
 | 6 | Thank you | ≈ 5 s |
+| 7 | Appendix: datasets (only if asked) | — |
 
 ---
 
@@ -64,6 +65,10 @@ Three takeaways.
 ## Slide 6 — Thank you
 
 Thank you, I'm happy to take questions.
+
+## Slide 7 — Appendix: datasets (only if asked)
+
+Here are the three datasets. MAMS is the main benchmark: restaurant review sentences that mention several aspects, often with different sentiments, which is exactly the hard case. Restaurant-ACOS is a second restaurant corpus used to replicate the training results, and Laptop-ACOS tests whether a model trained on restaurants transfers to a new domain. In the table, a need is one aspect–sentiment combination, each need becomes two template queries, and a qrel is one query paired with one relevant sentence.
 
 ---
 

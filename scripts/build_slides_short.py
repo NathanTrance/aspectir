@@ -8,7 +8,7 @@ drawing helpers follow scripts/build_slides.py.
 """
 import copy, re, sys
 from pptx import Presentation
-from pptx.util import Inches, Pt
+from pptx.util import Inches, Pt, Emu
 from pptx.dml.color import RGBColor
 from pptx.enum.text import PP_ALIGN, MSO_ANCHOR
 from pptx.enum.shapes import MSO_SHAPE, MSO_CONNECTOR
@@ -29,6 +29,8 @@ DARK = RGBColor(0x40, 0x40, 0x40)
 GOOD = RGBColor(0xE2, 0xEF, 0xDA)
 BAD = RGBColor(0xFC, 0xE4, 0xE4)
 TINT = RGBColor(0xE8, 0xEE, 0xF6)
+HDR = RGBColor(0x1F, 0x38, 0x64)
+ROW = RGBColor(0xF2, 0xF5, 0xFA)
 WHITE = RGBColor(0xFF, 0xFF, 0xFF)
 
 prs = Presentation(SRC)
@@ -301,6 +303,53 @@ for item in nxt:
 # ---- move thank-you slide to the end ----
 sldIdLst.remove(thanks_id)
 sldIdLst.append(thanks_id)
+
+# =============== Appendix (after thank-you): datasets ===============
+s = new_slide("Appendix: datasets", "")
+cards = [("MAMS-ACSA", "main benchmark",
+          "Restaurant review sentences, each mentioning several aspects, often with different sentiments. "
+          "Labels: 8 aspect categories × positive / neutral / negative."),
+         ("Restaurant-ACOS", "replication",
+          "A second restaurant corpus (rest16) labelled with aspect, category, opinion and sentiment."),
+         ("Laptop-ACOS", "new domain",
+          "Laptop reviews with the same kind of labels; tests whether models transfer to another domain.")]
+for i, (name, role, desc) in enumerate(cards):
+    y = 1.2 + i * 1.62
+    box(s, 0.6, y, 5.2, 1.48, fill=TINT, line=None)
+    text(s, 0.8, y + 0.08, 4.9, 0.4, "**" + name + "**  ·  " + role, size=15, color=NAVY)
+    text(s, 0.8, y + 0.48, 4.9, 0.95, desc, size=13)
+rows = [["Corpus", "Split", "Sentences", "Needs", "Queries", "Qrels"],
+        ["MAMS-ACSA", "train", "3,149", "160", "320", "31,220"],
+        ["", "dev", "400", "99", "198", "3,884"],
+        ["", "test", "400", "99", "198", "3,958"],
+        ["Rest.-ACOS", "train", "1,512", "53", "106", "8,192"],
+        ["", "test", "580", "45", "90", "3,004"],
+        ["Laptop-ACOS", "train", "2,894", "149", "298", "13,662"],
+        ["", "test", "814", "93", "186", "3,794"]]
+colw = [1.55, 0.8, 1.15, 0.85, 0.95, 1.05]
+gf = s.shapes.add_table(len(rows), len(colw), Inches(6.2), Inches(1.2), Inches(sum(colw)), Inches(0.42 * len(rows)))
+tbl = gf.table
+for j, w in enumerate(colw):
+    tbl.columns[j].width = Inches(w)
+for i, row in enumerate(rows):
+    tbl.rows[i].height = Inches(0.42)
+    for j, val in enumerate(row):
+        cell = tbl.cell(i, j)
+        cell.margin_top = cell.margin_bottom = Emu(36576)
+        cell.vertical_anchor = MSO_ANCHOR.MIDDLE
+        cell.fill.solid()
+        cell.fill.fore_color.rgb = HDR if i == 0 else (TINT if i in (1, 2, 3) else ROW)
+        p = cell.text_frame.paragraphs[0]
+        p.alignment = PP_ALIGN.LEFT if j < 2 else PP_ALIGN.RIGHT
+        r = p.add_run(); r.text = val
+        r.font.size = Pt(13); r.font.bold = (i == 0) or (j == 0 and val != "")
+        r.font.color.rgb = WHITE if i == 0 else INK
+text(s, 6.2, 4.75, 6.4, 1.5, [
+    "**Need:** one aspect–sentiment combination, e.g. food + & service −.",
+    "**Queries:** each need is written as 2 template queries.",
+    "**Qrel:** a (query, relevant sentence) pair; relevant = every condition holds."], size=13)
+text(s, 6.2, 6.2, 6.4, 0.4, "Systems rank the whole split; ACOS dev splits are used only for tuning.", size=12,
+     color=QUIET, italic=True)
 # ---- speaker notes: English, from docs/presentation_script_5min.md ----
 import pathlib
 _md = pathlib.Path(__file__).resolve().parents[1].joinpath("docs", "presentation_script_5min.md").read_text(encoding="utf-8")
