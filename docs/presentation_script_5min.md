@@ -5,13 +5,13 @@ Deck: `Progress_Update_5min.pptx` (6 slides). Total ≈ 5 minutes at a normal pa
 | Slide | Content | Time |
 |---|---|---|
 | 1 | Title | ≈ 10 s |
-| 2 | The task | ≈ 60 s |
+| 2 | Why it matters, the task and the benchmark | ≈ 80 s |
 | 3 | Approach | ≈ 75 s |
 | 4 | Results | ≈ 75 s |
 | 5 | What we learned and next steps | ≈ 60 s |
 | 6 | Thank you | ≈ 5 s |
 
-If you are running long, drop the "design detail" paragraph on slide 3 first (saves ≈ 15 s).
+The full script runs ≈ 5 min 5 s. Drop the "design detail" paragraph on slide 3 (≈ 15 s) to land under 5 minutes; if still long, shorten the research-gap sentence on slide 2.
 
 ---
 
@@ -19,13 +19,17 @@ If you are running long, drop the "design detail" paragraph on slide 3 first (sa
 
 Em chào thầy và các bạn. Hôm nay em xin cập nhật nhanh tiến độ đồ án Web Mining của em: truy hồi câu review theo ràng buộc khía cạnh – cảm xúc.
 
-## Slide 2 — The task (≈ 60 s)
+## Slide 2 — Why it matters, the task and the benchmark (≈ 80 s)
 
-Khi người dùng tìm "great food but poor service", họ không chỉ muốn những câu *nói về* đồ ăn và phục vụ, mà muốn câu **khen đồ ăn VÀ chê phục vụ**.
+**Motivation (top row of the slide).** Trước hết là động lực. Khi chọn một nhà hàng hay một chiếc laptop, mình thường đọc review, nhưng mỗi nơi có hàng trăm review, và người đọc thường chỉ quan tâm vài khía cạnh cụ thể: ví dụ đi ăn với khách quan trọng thì cần biết phục vụ có tốt không, chứ không chỉ đồ ăn có ngon không.
 
-Nhìn ba câu ví dụ bên trái: câu đầu thỏa cả hai ràng buộc, nên là câu liên quan. Câu thứ hai khen đồ ăn nhưng lại khen luôn phục vụ, nên sai một ràng buộc. Câu thứ ba chê phục vụ nhưng không hề nhắc đến đồ ăn. Các hệ tìm kiếm dựa trên từ khóa hay chủ đề rất dễ xếp hai câu sai này lên cao, vì chúng chứa đúng những từ như "great", "poor", "service".
+Khó ở chỗ review thường **lẫn lộn**: cùng một câu có thể khen khía cạnh này và chê khía cạnh khác. **Điểm sao trung bình** gộp hết các ý kiến đó lại thành một con số, còn **tìm kiếm theo từ khóa** chỉ khớp từ, không phân biệt khen hay chê. Nhu cầu này có ở cả người dùng lẫn chủ cửa hàng: ví dụ một nhà hàng muốn tìm mọi review chê phục vụ để biết cần cải thiện gì.
 
-Vì chưa có benchmark sẵn cho bài toán này, em tự dựng một benchmark từ nhãn khía cạnh – cảm xúc có sẵn của bộ dữ liệu MAMS. Tập test có 99 nhu cầu thông tin, 198 truy vấn và 400 câu review, và một câu chỉ được tính là liên quan khi thỏa **mọi** ràng buộc.
+Về mặt nghiên cứu, các mô hình truy hồi được huấn luyện cho độ liên quan chủ đề, còn các mô hình phân tích cảm xúc theo khía cạnh (ABSA) thì phân loại từng câu chứ không tìm kiếm. Bài toán của em nằm giữa hai mảng đó, đúng phạm vi Web Mining: truy hồi thông tin kết hợp khai phá ý kiến.
+
+**The example (left).** Với truy vấn "great food but poor service", chỉ câu đầu thỏa cả hai ràng buộc. Câu thứ hai khen đồ ăn nhưng khen luôn phục vụ; câu thứ ba chê phục vụ nhưng không nhắc đồ ăn. Hai câu này chứa đúng các từ "great", "poor", "service", nên tìm kiếm theo từ khóa rất dễ xếp chúng lên cao.
+
+**The benchmark (right).** Vì chưa có benchmark sẵn cho bài toán này, em tự dựng từ nhãn khía cạnh – cảm xúc có sẵn của bộ dữ liệu MAMS. Tập test có 99 nhu cầu thông tin, 198 truy vấn và 400 câu review, và một câu chỉ được tính là liên quan khi thỏa **mọi** ràng buộc.
 
 ## Slide 3 — Approach (≈ 75 s)
 

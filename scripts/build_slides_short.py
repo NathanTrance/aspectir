@@ -160,36 +160,49 @@ def dot(s, x, y, d, label, fill, size=14):
     return c
 
 
-# =============== 2. Task + benchmark ===============
-s = new_slide("The task: match opinions, not just topics",
-    "Bài toán: người dùng hỏi 'great food but poor service' muốn câu khen đồ ăn VÀ chê phục vụ. "
-    "Câu nói về đồ ăn và phục vụ thôi là chưa đủ: câu thứ hai khen cả hai, câu thứ ba không nhắc đồ ăn, "
-    "nên đều không liên quan. Em dựng benchmark từ nhãn gold của bộ dữ liệu MAMS: trên tập test có 99 nhu cầu, "
+# =============== 2. Motivation + task + benchmark ===============
+s = new_slide("Why: people search reviews for opinions, not topics",
+    "Trước hết là động lực. Khi chọn một nhà hàng hay một chiếc laptop, mình thường đọc review, nhưng mỗi nơi có hàng trăm review, "
+    "và người đọc chỉ quan tâm vài khía cạnh cụ thể: ví dụ đi ăn với khách quan trọng thì cần biết phục vụ có tốt không. "
+    "Khó ở chỗ review thường lẫn lộn: cùng một câu có thể khen khía cạnh này và chê khía cạnh khác. Điểm sao trung bình gộp hết các ý kiến đó lại, "
+    "còn tìm kiếm theo từ khóa chỉ khớp từ, không phân biệt khen hay chê. Nhu cầu này có ở cả người dùng lẫn chủ cửa hàng, "
+    "ví dụ nhà hàng muốn tìm mọi review chê phục vụ để biết cần cải thiện gì. Về mặt nghiên cứu, mô hình truy hồi được huấn luyện cho độ liên quan chủ đề, "
+    "còn mô hình phân tích cảm xúc theo khía cạnh thì phân loại từng câu chứ không tìm kiếm; bài toán của em nằm giữa hai mảng đó. "
+    "Ví dụ với truy vấn 'great food but poor service': chỉ câu đầu thỏa cả hai ràng buộc; câu thứ hai khen luôn phục vụ, câu thứ ba không nhắc đồ ăn, "
+    "nhưng chúng chứa đúng các từ khóa nên dễ bị xếp cao. Vì chưa có benchmark sẵn, em tự dựng từ nhãn gold của bộ MAMS: tập test có 99 nhu cầu, "
     "198 truy vấn và 400 câu review; một câu chỉ được tính là liên quan khi thỏa mọi ràng buộc.")
-text(s, 0.6, 1.2, 7.0, 0.4, "Example query", size=14, color=QUIET, bold=True)
-box(s, 0.6, 1.6, 7.0, 0.75, fill=TINT, line=NAVY, lw=1.5)
-text(s, 0.75, 1.68, 6.7, 0.6, "“Great food but poor service”   →   food +  AND  service −",
-     size=18, bold=True, color=NAVY, anchor=MSO_ANCHOR.MIDDLE)
+why = [("Reviews are many and mixed:", "one sentence can praise one aspect and criticise another"),
+       ("Star ratings", "average these opinions away"),
+       ("Keyword search", "matches words, not opinions")]
+cw = (12.25 - 2 * 0.25) / 3
+for i, (head, rest) in enumerate(why):
+    x = 0.6 + i * (cw + 0.25)
+    box(s, x, 1.2, cw, 0.78, fill=TINT, line=None)
+    text(s, x + 0.15, 1.2, cw - 0.3, 0.78, "**" + head + "** " + rest, size=14, anchor=MSO_ANCHOR.MIDDLE)
+text(s, 0.6, 2.15, 7.0, 0.35, "Example query", size=13, color=QUIET, bold=True)
+box(s, 0.6, 2.5, 7.0, 0.65, fill=WHITE, line=NAVY, lw=1.5)
+text(s, 0.75, 2.53, 6.7, 0.6, "“Great food but poor service”   →   food +  AND  service −",
+     size=17, bold=True, color=NAVY, anchor=MSO_ANCHOR.MIDDLE)
 cands = [
     ("The food was delicious but the service was terrible.", "Relevant: both hold", GOOD, GREEN),
     ("Great food and very friendly staff.", "Not relevant: service is positive", BAD, RED),
     ("Poor service, but the music was great.", "Not relevant: food is not mentioned", BAD, RED),
 ]
-yy = 2.65
+yy = 3.3
 for sent, verdict, fill, vc in cands:
-    box(s, 0.6, yy, 7.0, 1.0, fill=fill, line=None)
-    text(s, 0.75, yy + 0.08, 6.7, 0.45, sent, size=16)
-    text(s, 0.75, yy + 0.52, 6.7, 0.4, verdict, size=14, color=vc, bold=True)
-    yy += 1.15
-box(s, 8.1, 1.2, 4.75, 5.0, fill=TINT, line=None)
-text(s, 8.35, 1.35, 4.3, 0.45, "Our benchmark", size=18, bold=True, color=NAVY)
-text(s, 8.35, 1.8, 4.3, 0.7, "built from the gold aspect–sentiment labels of MAMS", size=14, color=QUIET)
+    box(s, 0.6, yy, 7.0, 0.86, fill=fill, line=None)
+    text(s, 0.75, yy + 0.05, 6.7, 0.4, sent, size=15)
+    text(s, 0.75, yy + 0.45, 6.7, 0.36, verdict, size=13, color=vc, bold=True)
+    yy += 0.96
+box(s, 8.1, 2.15, 4.75, 4.07, fill=TINT, line=None)
+text(s, 8.35, 2.25, 4.3, 0.42, "Our benchmark", size=18, bold=True, color=NAVY)
+text(s, 8.35, 2.65, 4.3, 0.6, "built from the gold aspect–sentiment labels of MAMS", size=13, color=QUIET)
 for k, (num, lab) in enumerate([("99", "test information needs"), ("198", "test queries"),
                                 ("400", "review sentences to search")]):
-    y = 2.55 + k * 0.85
-    text(s, 8.35, y, 1.5, 0.75, num, size=32, bold=True, color=NAVY, anchor=MSO_ANCHOR.MIDDLE)
-    text(s, 9.55, y, 3.2, 0.75, lab, size=15, anchor=MSO_ANCHOR.MIDDLE)
-text(s, 8.35, 5.15, 4.3, 0.9, "A sentence counts only if **every** constraint holds.", size=15)
+    y = 3.25 + k * 0.68
+    text(s, 8.35, y, 1.5, 0.62, num, size=28, bold=True, color=NAVY, anchor=MSO_ANCHOR.MIDDLE)
+    text(s, 9.55, y, 3.2, 0.62, lab, size=15, anchor=MSO_ANCHOR.MIDDLE)
+text(s, 8.35, 5.4, 4.3, 0.7, "A sentence counts only if **every** constraint holds.", size=14)
 
 # =============== 3. Approach ===============
 s = new_slide("Approach: retrieve by topic, then check each opinion",
