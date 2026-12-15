@@ -286,15 +286,16 @@ for num, body in learned:
     text(s, 1.35, yy - 0.15, 5.3, 0.85, body, size=16, anchor=MSO_ANCHOR.MIDDLE)
     yy += 1.3
 text(s, 7.2, 1.2, 5.6, 0.45, "Next steps", size=20, bold=True, color=NAVY)
-nxt = ["Human check of the relevance labels",
+nxt = ["Fine-tune the NLI reranker on near-miss examples",
+       "Apache Solr demo: BM25 + opinion re-ranking",
+       "Human check of the relevance labels",
        "Fix one query template and re-run",
-       "Evaluate on query types never seen in tuning",
-       "A more robust query parser"]
+       "Evaluate on unseen query types; a more robust query parser"]
 yy = 1.8
 for item in nxt:
     dot(s, 7.2, yy + 0.065, 0.42, "→", DARK, size=13)
     text(s, 7.8, yy - 0.15, 5.0, 0.85, item, size=16, anchor=MSO_ANCHOR.MIDDLE)
-    yy += 1.3
+    yy += 0.98
 
 
 # ---- move thank-you slide to the end ----

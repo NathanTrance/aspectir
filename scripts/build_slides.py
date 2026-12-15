@@ -587,7 +587,7 @@ for i, (num, head, body_t) in enumerate(cards):
 # =============== 13. Progress & next steps ===============
 s = new_slide("Progress and next steps",
     "Tiến độ: phần lõi đã xong – benchmark, mười hệ so sánh, nghiên cứu negative ba seed, chuyển miền, track paraphrase, báo cáo và các số liệu có artifact. "
-    "Việc còn lại: audit nhãn thủ công 30 phút để có hệ số kappa, sửa template 'praising' rồi chạy lại, đánh giá cross-validation 5-fold tách theo chữ ký, rồi các hướng mở rộng: "
+    "Việc còn lại: fine-tune reranker NLI trên các near-miss, làm demo trên Apache Solr (BM25 + rerank theo ý kiến), audit nhãn thủ công 30 phút để có hệ số kappa, sửa template 'praising' rồi chạy lại, đánh giá cross-validation 5-fold tách theo chữ ký, rồi các hướng mở rộng: "
     "parser mạnh hơn, rerank trên pool 4B, thêm seed cho rest16.")
 drop_body(s)
 text(s, 0.6, 1.2, 6, 0.45, "Done", size=20, bold=True, color=NAVY)
@@ -597,11 +597,12 @@ done = ["Deterministic, audited benchmark (MAMS + 2 ACOS corpora)",
         "Transfer, paraphrase track, diagnostic metrics",
         "Reproducible pipeline: tests, frozen benchmark, scripted statistics",
         "ACL-style report; numbers recomputed from run files"]
-remaining = ["Human qrel audit (30 min) → Cohen's kappa",
+remaining = ["Fine-tune the NLI reranker on near-miss negatives",
+             "Apache Solr demo: BM25 + opinion re-ranking",
+             "Human qrel audit (30 min) → Cohen's kappa",
              "Fix the “praising” template and re-run",
              "Signature-disjoint 5-fold CV evaluation",
-             "Robust or neural constraint parser",
-             "NLI rerank on the 4B pool; more rest16 seeds"]
+             "Robust parser; NLI on the 4B pool; more rest16 seeds"]
 def checklist(x, items, mark, mc):
     yy = 1.75
     for it in items:

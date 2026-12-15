@@ -59,7 +59,7 @@ Three takeaways.
 
 **Three, the limits:** the queries come from templates, relevance comes from existing labels rather than human judgement, and new query types are still harder.
 
-*[optional]* **Next steps:** a human check of the labels, fixing one query template and re-running, testing on query types never seen in tuning, and a better query parser. *(The slide shows these; you can just point at them.)*
+**Next steps:** first, fine-tune the NLI reranker on those near-miss examples, because the reranker reads the query and the sentence together, so it can learn what the retriever couldn't. Second, a live demo on Apache Solr: Solr's BM25 search finds the topic, and the opinion scores re-rank the results. *[optional]* Then a human check of the labels, fixing one query template, and testing on query types never seen in tuning.
 
 ## Slide 6 — Thank you
 
