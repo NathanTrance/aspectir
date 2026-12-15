@@ -6,7 +6,7 @@ Six slides: title, task + benchmark, approach, results, learned + next, thanks.
 Numbers match paper/aspectir (MAMS-ACSA test, nDCG@10). Template setup and
 drawing helpers follow scripts/build_slides.py.
 """
-import copy, sys
+import copy, re, sys
 from pptx import Presentation
 from pptx.util import Inches, Pt
 from pptx.dml.color import RGBColor
@@ -296,8 +296,18 @@ for item in nxt:
     text(s, 7.8, yy - 0.15, 5.0, 0.85, item, size=16, anchor=MSO_ANCHOR.MIDDLE)
     yy += 1.3
 
+
 # ---- move thank-you slide to the end ----
 sldIdLst.remove(thanks_id)
 sldIdLst.append(thanks_id)
+# ---- speaker notes: English, from docs/presentation_script_5min.md ----
+import pathlib
+_md = pathlib.Path(__file__).resolve().parents[1].joinpath("docs", "presentation_script_5min.md").read_text(encoding="utf-8")
+_body = _md.split("## Likely questions")[0]
+_parts = re.split(r"^## Slide \d+ — .*$", _body, flags=re.M)[1:]
+_notes = [re.sub(r"\*\*|\*", "", t).replace("---", "").strip() for t in _parts]
+for _sl, _n in zip(prs.slides, _notes):
+    _sl.notes_slide.notes_text_frame.text = _n
+
 prs.save(OUT)
 print("saved", OUT, len(prs.slides), "slides")
