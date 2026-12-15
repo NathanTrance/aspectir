@@ -1,0 +1,103 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[a4paper,margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{amssymb}
+\usepackage[hidelinks]{hyperref}
+\setlist{nosep,leftmargin=1.4em}
+\setlength{\parskip}{0.35em}
+\setlength{\parindent}{0pt}
+\usepackage{titlesec}
+\titlespacing*{\section}{0pt}{0.9em}{0.35em}
+\newcommand{\pos}{\texttt{+}}
+\newcommand{\negp}{\texttt{-}}
+
+\begin{document}
+
+\begin{center}
+  {\LARGE\bfseries Progress Report: Aspect--Sentiment Constrained Review Retrieval}\\[0.5em]
+  {\large Group 1 \quad·\quad Web Mining}\\[0.2em]
+  {\small Code and full report: \url{https://github.com/NathanTrance/aspectir}}
+\end{center}
+
+\section{Problem and motivation}
+People read reviews to decide on specific things. Someone booking a business dinner wants to know whether the \emph{service} is good, not just the food. Reviews are many and mixed: one sentence can praise one aspect and criticise another. Star ratings average these opinions away, and keyword search matches words, not opinions. A query such as \emph{``great food but poor service''} should return sentences that praise the food \textbf{and} criticise the service. A sentence about great food and attentive service contains the same words but is not what the user asked for.
+
+We study \textbf{opinion-constrained review retrieval}: a query is a conjunction of (aspect, sentiment) constraints, and a sentence is relevant only if it satisfies every one. The task sits between information retrieval, whose models are trained for topical relevance, and aspect-based sentiment analysis (ABSA), whose models classify sentences but do not search.
+
+\section{Data and benchmark}
+No benchmark existed for this task, so we built one deterministically from the gold labels of public ABSA datasets.
+\begin{itemize}
+  \item \textbf{MAMS-ACSA} (restaurant; main benchmark and training): every sentence mentions at least two aspects, and 646 of 3,949 sentences mix positive and negative opinions. Eight aspect categories, each labelled positive, neutral or negative.
+  \item \textbf{Restaurant-ACOS} (SemEval-2016) re-runs the training comparison on a second corpus; \textbf{Laptop-ACOS} tests transfer to a domain never trained on.
+\end{itemize}
+A \emph{need} is one constraint combination present in a split (e.g.\ food\pos{} \& service\negp). Each need is written as two template queries (e.g.\ ``Great food but poor service.'' and ``Find food praised while service is criticized.''). A \emph{qrel} pairs a query with a sentence whose gold labels satisfy \emph{all} its constraints; partial matches are non-relevant. Systems rank the whole collection of a split. Dev and test share no sentence, and the benchmark was frozen with checksums before any test run.
+
+\begin{center}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llrrrr}
+\toprule
+Corpus & Split & Sentences & Needs & Queries & Qrels \\
+\midrule
+MAMS-ACSA & train / dev / test & 3,149 / 400 / 400 & 160 / 99 / 99 & 320 / 198 / 198 & 31,220 / 3,884 / 3,958 \\
+Rest.-ACOS & train / test & 1,512 / 580 & 53 / 45 & 106 / 90 & 8,192 / 3,004 \\
+Laptop-ACOS & train / test & 2,894 / 814 & 149 / 93 & 298 / 186 & 13,662 / 3,794 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Method}
+\textbf{Two-stage pipeline.} (1) \emph{Find candidates by topic:} BM25 and a dense retriever (Qwen3-Embedding-0.6B), fused with reciprocal rank fusion, return the top 100 sentences. (2) \emph{Check each opinion:} a rule-based parser turns the query into constraints, and a small off-the-shelf NLI model (DeBERTa-v3-small, about 0.14B parameters, not fine-tuned) tests whether a statement such as ``The food was good.'' or ``The service was bad.'' follows from the sentence. The per-constraint probabilities are multiplied, so a sentence scores high only if every constraint holds, and the result is blended with the first-stage score using a weight chosen on dev. One design point mattered: the statement must name the aspect directly. ``The reviewer expresses a negative opinion about food'' is entailed with probability 0.993 by ``The food was delicious but the service was terrible''; ``The food was bad.'' receives 0.006.
+
+\textbf{Fine-tuning experiment.} We fine-tuned the 0.6B retriever (LoRA, contrastive loss, 1,000 training groups of one query, one relevant sentence and four negatives) to ask whether the retriever can learn the constraints itself. Two arms differ only in the negatives: \textbf{T1} uses \emph{topical} negatives that mention none of the requested aspects; \textbf{T2} uses \emph{typed near-misses}, one per violation type (reversed polarity, partial satisfaction, substituted aspect, and so on). Queries, positives, loss and training steps are identical, with three seeds per arm.
+
+\textbf{Protocol.} Every choice (candidate pool, fusion weight, checkpoints) is made on dev; each configuration is then run once on test. Differences are tested with a paired bootstrap over the 99 test needs.
+
+\section{Results so far}
+\begin{center}
+\small
+\begin{tabular}{lr}
+\toprule
+System (MAMS-ACSA test) & nDCG@10 \\
+\midrule
+BM25 & 0.167 \\
+Dense retriever, Qwen3-Embedding-0.6B (not fine-tuned) & 0.222 \\
+Hybrid BM25 + dense & 0.252 \\
+Qwen3-Embedding-4B (not fine-tuned) & 0.269 \\
+Generic reranker Qwen3-Reranker-4B on the hybrid pool & 0.158 \\
+Hybrid + NLI opinion check & 0.299 \\
+\textbf{Fine-tuned 0.6B (T1) + NLI opinion check} & \textbf{0.310} \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item \textbf{The opinion check carries the gain.} It improves every candidate pool we tried; the best pipeline is 86\% above BM25. With a 0.6B retriever it beats a 4B embedding model with more than five times the parameters ($+0.042$, 95\% CI $[0.004, 0.077]$), but this margin comes from query types also seen during tuning. A generic 4B reranker \emph{lowers} its own pool, because it scores topical relevance rather than each constraint.
+  \item \textbf{Typed near-miss negatives hurt.} T1 reaches 0.238 and T2 0.157 ($-0.081$, CI $[-0.113, -0.049]$), also on a 4B backbone and with four times the training. T2 even reduces Recall@100 from 0.64 (untrained) to 0.51. The likely cause is that a near-miss for one query is often relevant to a similar query, so training receives contradictory signals.
+  \item \textbf{Fine-tuning is dataset-specific.} The T1 retriever is worse than the untrained model on Restaurant-ACOS and Laptop-ACOS ($-0.061$ on both); the NLI check needs no training.
+  \item \textbf{Parsing is the next bottleneck.} On 150 LLM-written paraphrases of dev queries, the rule-based parser recovers the exact constraints for 42\%.
+\end{itemize}
+
+\section{Limitations}
+\begin{itemize}
+  \item \textbf{Template queries.} One template says ``praising'' even for negative or neutral needs (27 of 198 test queries); all main results hold on the remaining 171 queries.
+  \item \textbf{Label-derived relevance} is a proxy for human judgement; a missing label is not a verified absence of opinion.
+  \item \textbf{Overlapping query types.} Dev and test share 78 of 99 needs. On the 21 unseen needs, the fine-tuned pipeline ties the 4B model, while the opinion check keeps a gain of the same size that is not significant at that sample size.
+  \item \textbf{Small evaluation:} 99 test needs (TREC tracks commonly use about 50 topics) over a 400-sentence collection; differences below about 0.05 nDCG@10 are not detectable.
+\end{itemize}
+
+\section{Status and next steps}
+\textbf{Done:} benchmark construction and audit for three corpora; more than ten systems (lexical, dense, hybrid, generic and NLI rerankers); the negative-sampling study with three seeds, ablations, a 4B backbone and a longer training budget; transfer, paraphrase and diagnostic experiments; a reproducible pipeline with tests and scripted statistics; and a full written report.
+
+\textbf{Next:}
+\begin{enumerate}
+  \item Fine-tune the NLI reranker on near-miss examples: it reads the query and the sentence together, so it can learn what the retriever could not.
+  \item An Apache Solr demo: BM25 search in Solr, re-ranked by the stored per-aspect opinion scores, compared side by side with Solr's keyword AND.
+  \item A human check of a sample of relevance labels (Cohen's $\kappa$).
+  \item Fix the query template and re-run; evaluate on query types never seen in tuning (cross-validation over needs); a more robust query parser.
+\end{enumerate}
+
+\end{document}
