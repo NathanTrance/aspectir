@@ -11,7 +11,7 @@ Deck: `Progress_Update_5min.pptx` (6 slides). Total ≈ 5 minutes at a normal pa
 | 5 | What we learned and next steps | ≈ 60 s |
 | 6 | Thank you | ≈ 5 s |
 
-The full script runs ≈ 5 min 5 s. Drop the "design detail" paragraph on slide 3 (≈ 15 s) to land under 5 minutes; if still long, shorten the research-gap sentence on slide 2.
+The full script runs ≈ 5 min 10 s. If long, shorten the research-gap sentence on slide 2 (≈ 15 s).
 
 ---
 
@@ -39,7 +39,9 @@ Cách làm của em gồm hai bước chính.
 
 **Bước hai** là phần chính: với mỗi ràng buộc, em dùng một mô hình NLI nhỏ có sẵn, khoảng 0,14 tỷ tham số, để hỏi: câu "The food was good." có suy ra được từ review này không? Câu "The service was bad." có suy ra được không? Câu nào thỏa tất cả mới được điểm cao. Cuối cùng em trộn điểm chủ đề với điểm ý kiến để ra bảng xếp hạng.
 
-Một chi tiết thiết kế quan trọng: câu kiểm tra phải nói thẳng về khía cạnh. Nếu viết kiểu "người viết có ý kiến tiêu cực về đồ ăn" thì mô hình bị cảm xúc chung của cả câu đánh lừa. Ngoài ra, retriever ở bước một có thể fine-tune thêm bằng LoRA.
+**Fine-tuning (bottom box).** Ngoài ra, em còn fine-tune retriever 0,6 tỷ tham số ở bước một bằng LoRA, trên tập train, để trả lời câu hỏi nghiên cứu chính: nếu huấn luyện với hard negative chọn theo đúng ràng buộc bị vi phạm, ví dụ câu chê đồ ăn khi truy vấn cần khen, thì retriever có tự học được ràng buộc không? Em so sánh với negative theo chủ đề đơn giản, cùng ngân sách huấn luyện; kết quả em sẽ nói ở phần bài học.
+
+*(Nếu bị hỏi về thiết kế câu kiểm tra: câu phải nói thẳng về khía cạnh, "The food was bad."; viết kiểu "người viết có ý kiến tiêu cực về đồ ăn" thì mô hình bị cảm xúc chung của cả câu đánh lừa.)*
 
 ## Slide 4 — Results (≈ 75 s)
 
@@ -55,7 +57,7 @@ Em rút ra ba điều.
 
 **Một**, với bài toán này, kiểm tra từng ràng buộc một cách tường minh quan trọng hơn việc dùng mô hình lớn hơn.
 
-**Hai**, em từng kỳ vọng rằng huấn luyện với hard negative chọn theo đúng ràng buộc bị vi phạm sẽ giúp mô hình học ràng buộc tốt hơn, nhưng thực nghiệm cho thấy điều ngược lại: negative theo chủ đề đơn giản lại huấn luyện tốt hơn. Đây là một kết quả âm, và em báo cáo đầy đủ.
+**Hai**, về thí nghiệm fine-tune: em từng kỳ vọng rằng huấn luyện với hard negative chọn theo đúng ràng buộc bị vi phạm sẽ giúp mô hình học ràng buộc tốt hơn, nhưng thực nghiệm cho thấy điều ngược lại: negative theo chủ đề đơn giản lại huấn luyện tốt hơn. Đây là một kết quả âm, và em báo cáo đầy đủ.
 
 **Ba**, giới hạn hiện tại: truy vấn được sinh từ template, nhãn liên quan lấy từ nhãn có sẵn chứ chưa có người kiểm tra, và các loại truy vấn mới vẫn khó hơn.
 

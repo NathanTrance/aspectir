@@ -209,8 +209,7 @@ s = new_slide("Approach: retrieve by topic, then check each opinion",
     "Cách làm có hai bước. Bước một lấy 100 câu ứng viên theo chủ đề bằng BM25 kết hợp dense retriever. "
     "Bước hai tách truy vấn thành ràng buộc, rồi dùng một mô hình NLI nhỏ có sẵn kiểm tra từng ràng buộc, "
     "ví dụ câu 'The service was bad.' có suy ra được từ review hay không. Cuối cùng trộn điểm chủ đề với điểm ý kiến. "
-    "Một chi tiết quan trọng: giả thuyết phải nói thẳng về khía cạnh, nếu không cảm xúc chung của cả câu sẽ lấn át. "
-    "Retriever ở bước một có thể fine-tune thêm bằng LoRA.")
+    "Ngoài ra, em còn fine-tune retriever 0,6 tỷ tham số ở bước một bằng LoRA, trên tập train, để trả lời câu hỏi nghiên cứu chính: nếu huấn luyện với hard negative chọn theo đúng ràng buộc bị vi phạm, ví dụ câu chê đồ ăn khi truy vấn cần khen, thì retriever có tự học được ràng buộc không? Em so sánh với negative theo chủ đề đơn giản, cùng ngân sách huấn luyện; kết quả em sẽ nói ở phần bài học.")
 bw, bh, gap, x0, y0 = 2.75, 1.35, 0.45, 0.6, 1.55
 xs = [x0 + i * (bw + gap) for i in range(4)]
 label_box(s, xs[0], y0, bw, bh, "Query", ["“great food but", "poor service”"])
@@ -229,8 +228,8 @@ text(s, xs[1] + 0.15, py + 0.17, 2.6, 0.35, "constraints", size=13, color=QUIET)
 box(s, 0.6, 5.0, 12.15, 1.15, fill=TINT, line=None)
 text(s, 0.8, 5.08, 11.8, 1.0, [
     "**Opinion check:** a small off-the-shelf NLI model (0.14B) asks whether each statement follows from the review.",
-    "**Design detail:** the statement must name the aspect directly (“The food was bad.”); otherwise the "
-    "sentence’s overall mood leaks in. The first-stage retriever can also be fine-tuned (LoRA)."], size=15)
+    "**Fine-tuning experiment:** we also fine-tuned the 0.6B retriever (LoRA) to test whether training with "
+    "negatives typed by the violated constraint teaches it opinions, against simple topical negatives."], size=15)
 
 # =============== 4. Results ===============
 s = new_slide("Results so far: the opinion check gives the biggest gain",
@@ -279,7 +278,7 @@ s = new_slide("What we learned and what comes next",
     "sửa một template truy vấn rồi chạy lại, đánh giá trên loại truy vấn chưa gặp, và làm parser truy vấn tốt hơn.")
 text(s, 0.6, 1.2, 6.2, 0.45, "What we learned", size=20, bold=True, color=NAVY)
 learned = [("1", "Checking each constraint matters more than model size."),
-           ("2", "Hard negatives chosen by the violated constraint did not help; simple topical negatives trained better."),
+           ("2", "Fine-tuning with constraint-typed negatives did not teach opinions; simple topical negatives trained better."),
            ("3", "Limits: template queries and label-based relevance; new query types are harder.")]
 yy = 1.8
 for num, body in learned:
