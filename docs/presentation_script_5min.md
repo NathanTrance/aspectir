@@ -11,6 +11,7 @@ Deck: `Progress_Update_5min.pptx` (6 slides). The full script runs ≈ 5 min 20 
 | 5 | What we learned, next steps | ≈ 80 s |
 | 6 | Thank you | ≈ 5 s |
 | 7 | Appendix: datasets (only if asked) | — |
+| 8 | Appendix: queries and labels (only if asked) | — |
 
 ---
 
@@ -68,7 +69,11 @@ Thank you, I'm happy to take questions.
 
 ## Slide 7 — Appendix: datasets (only if asked)
 
-Here are the three datasets. MAMS is the main benchmark: restaurant review sentences that mention several aspects, often with different sentiments, which is exactly the hard case. Restaurant-ACOS is a second restaurant corpus used to replicate the training results, and Laptop-ACOS tests whether a model trained on restaurants transfers to a new domain. In the table, a need is one aspect–sentiment combination, each need becomes two template queries, and a qrel is one query paired with one relevant sentence.
+Here are the three datasets. MAMS is the main benchmark: every sentence mentions at least two aspects, and 646 of the 3,949 sentences mix positive and negative, which is exactly the hard case. Restaurant-ACOS is a second restaurant corpus used to replicate the training results, and Laptop-ACOS tests whether a model trained on restaurants transfers to a new domain. In the table, a need is one aspect–sentiment combination, each need becomes two template queries, and a qrel is one query paired with one relevant sentence.
+
+## Slide 8 — Appendix: how queries and labels are built (only if asked)
+
+Every need becomes two template queries; the table shows the four query types. A sentence is relevant only if every condition holds in the gold labels, so a partial match counts as wrong. For example, "Great food but poor service" has 10 relevant sentences in the test set, such as "The food was good, but it's not worth the wait, or the lousy service." Same-aspect conflicts like "food good and food bad" are excluded, and needs with no relevant sentence are dropped.
 
 ---
 

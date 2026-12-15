@@ -187,7 +187,7 @@ text(s, 0.75, 2.53, 6.7, 0.6, "“Great food but poor service”   →   food + 
      size=17, bold=True, color=NAVY, anchor=MSO_ANCHOR.MIDDLE)
 cands = [
     ("The food was delicious but the service was terrible.", "Relevant: both hold", GOOD, GREEN),
-    ("Great food and very friendly staff.", "Not relevant: service is positive", BAD, RED),
+    ("Great food and very attentive service.", "Not relevant: service is positive", BAD, RED),
     ("Poor service, but the music was great.", "Not relevant: food is not mentioned", BAD, RED),
 ]
 yy = 3.3
@@ -306,13 +306,14 @@ sldIdLst.append(thanks_id)
 
 # =============== Appendix (after thank-you): datasets ===============
 s = new_slide("Appendix: datasets", "")
-cards = [("MAMS-ACSA", "main benchmark",
-          "Restaurant review sentences, each mentioning several aspects, often with different sentiments. "
-          "Labels: 8 aspect categories × positive / neutral / negative."),
+cards = [("MAMS-ACSA", "main benchmark + training",
+          "Restaurant reviews (official splits). Every sentence mentions ≥ 2 aspects; 646 of 3,949 mix positive "
+          "and negative. 8 categories (food, service, staff, …) × positive / neutral / negative."),
          ("Restaurant-ACOS", "replication",
-          "A second restaurant corpus (rest16) labelled with aspect, category, opinion and sentiment."),
-         ("Laptop-ACOS", "new domain",
-          "Laptop reviews with the same kind of labels; tests whether models transfer to another domain.")]
+          "A second restaurant corpus (SemEval-2016) with aspect–category–opinion–sentiment labels; "
+          "used to re-run the training comparison."),
+         ("Laptop-ACOS", "new domain, never trained on",
+          "Laptop reviews with the same label format; tests whether a restaurant-trained model transfers.")]
 for i, (name, role, desc) in enumerate(cards):
     y = 1.2 + i * 1.62
     box(s, 0.6, y, 5.2, 1.48, fill=TINT, line=None)
@@ -350,6 +351,43 @@ text(s, 6.2, 4.75, 6.4, 1.5, [
     "**Qrel:** a (query, relevant sentence) pair; relevant = every condition holds."], size=13)
 text(s, 6.2, 6.2, 6.4, 0.4, "Systems rank the whole split; ACOS dev splits are used only for tuning.", size=12,
      color=QUIET, italic=True)
+# =============== Appendix 2: how queries and labels are built ===============
+s = new_slide("Appendix: how queries and relevance labels are built", "")
+rows = [["Query type", "Example need", "Template 1", "Template 2"],
+        ["Aspect only", "food", "Find reviews mentioning food.", "Reviews with opinions about food."],
+        ["One aspect + sentiment", "food +", "Find reviews with positive opinions about food.", "positive food"],
+        ["Two aspects, same", "food + & service +", "Find positive food and positive service.", "Reviews praising both food and service."],
+        ["Two aspects, conflict", "food + & service −", "Great food but poor service.", "Find food praised while service is criticized."]]
+colw = [2.3, 2.0, 4.0, 3.95]
+gf = s.shapes.add_table(len(rows), len(colw), Inches(0.6), Inches(1.2), Inches(sum(colw)), Inches(0.5 * len(rows)))
+tbl = gf.table
+for j, w in enumerate(colw):
+    tbl.columns[j].width = Inches(w)
+for i, row in enumerate(rows):
+    tbl.rows[i].height = Inches(0.5)
+    for j, val in enumerate(row):
+        cell = tbl.cell(i, j)
+        cell.margin_top = cell.margin_bottom = Emu(36576)
+        cell.vertical_anchor = MSO_ANCHOR.MIDDLE
+        cell.fill.solid()
+        cell.fill.fore_color.rgb = HDR if i == 0 else ROW
+        cell.text_frame.word_wrap = True
+        r = cell.text_frame.paragraphs[0].add_run(); r.text = val
+        r.font.size = Pt(13); r.font.bold = (i == 0) or j == 0
+        r.font.color.rgb = WHITE if i == 0 else INK
+text(s, 0.6, 3.95, 6.0, 0.4, "Worked example (MAMS test)", size=15, bold=True, color=NAVY)
+box(s, 0.6, 4.35, 6.0, 1.3, fill=GOOD, line=None)
+text(s, 0.75, 4.42, 5.7, 1.2, [
+    "Query: “Great food but poor service.”  →  food + AND service −",
+    "Relevant (1 of 10 in test): “The food was good, but it’s not worth the wait — or the lousy service.”",
+    "Gold labels: food positive, service negative ✓"], size=13)
+text(s, 6.95, 3.95, 5.9, 0.4, "Rules", size=15, bold=True, color=NAVY)
+text(s, 6.95, 4.35, 5.9, 1.9, [
+    "• Relevant only if **every** condition holds in the gold labels; a partial match is not relevant.",
+    "• Same-aspect conflicts (food + & food −) are excluded.",
+    "• Needs with no relevant sentence in a split are dropped.",
+    "• Staff and service are separate categories."], size=13)
+
 # ---- speaker notes: English, from docs/presentation_script_5min.md ----
 import pathlib
 _md = pathlib.Path(__file__).resolve().parents[1].joinpath("docs", "presentation_script_5min.md").read_text(encoding="utf-8")

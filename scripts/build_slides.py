@@ -260,7 +260,7 @@ text(s, 0.75, 1.68, 5.7, 0.6, "“Great food but poor service”   →   food + 
      size=17, bold=True, color=NAVY, anchor=MSO_ANCHOR.MIDDLE)
 cands = [
     ("The food was delicious but the service was terrible.", "Relevant: both constraints hold", GOOD, RGBColor(0x2E, 0x7D, 0x32)),
-    ("Great food and very friendly staff.", "Not relevant: service is positive (partial)", BAD, RED),
+    ("Great food and very attentive service.", "Not relevant: service is positive (partial)", BAD, RED),
     ("Poor service, but the music was great.", "Not relevant: food is not mentioned (partial)", BAD, RED),
 ]
 yy = 2.65
