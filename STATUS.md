@@ -31,6 +31,7 @@
 - `paper/aspectir/` — ACL-format report (authoritative); `docs/report.md` mirrors it
 - `docs/slides_outline.md` — map of the 15-slide deck (paper refs + likely questions)
 - `Progress_Update_5min.pptx` — 6-slide, 5-minute update (`scripts/build_slides_short.py`)
+- `demo/solr/` — Apache Solr demo + Solr-backed evaluation (D-026); start with `demo/solr/start_demo.ps1 -SolrDir <solr-10.1.0>`
 - `results/figures/*.png` + `results/raw_metrics/**` (62 files: every metrics/curve/meta, no TREC dumps)
 - `docs/review/qrel_audit_sheet.csv` — your 30-min human audit → `python scripts/audit_kappa.py`
 - Zip: `WebMining-export-<date>.zip` (git tree + results/), GitHub-ready (`opencode.jsonc` & infra docs excluded; secret-scan clean)

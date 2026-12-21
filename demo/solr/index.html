@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opinion search on Apache Solr</title>
+<style>
+  :root { --navy:#00376f; --ink:#222; --quiet:#5f6773; --line:#d9dee5; --tint:#e8eef6;
+          --good:#2e7d32; --goodbg:#e2efda; --bad:#c00000; --badbg:#fce4e4; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.45 "Segoe UI", Arial, sans-serif; color:var(--ink); background:#f6f8fb; }
+  header { background:var(--navy); color:#fff; padding:14px 28px; }
+  header h1 { margin:0; font-size:21px; font-weight:600; }
+  header p { margin:2px 0 0; opacity:.85; font-size:13px; }
+  main { padding:18px 28px 40px; }
+  form { display:flex; gap:10px; }
+  input[type=text] { flex:1; font-size:17px; padding:9px 12px; border:1px solid var(--line); border-radius:6px; }
+  button { font-size:15px; padding:9px 18px; border:0; border-radius:6px; background:var(--navy); color:#fff; cursor:pointer; }
+  .examples { margin:10px 0 4px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .examples span { color:var(--quiet); font-size:13px; }
+  .examples button { background:var(--tint); color:var(--navy); padding:5px 11px; font-size:13px; }
+  #parsed { margin:12px 0 14px; font-size:15px; }
+  #parsed b { color:var(--navy); }
+  .cols { display:grid; grid-template-columns:repeat(3, 1fr); gap:16px; }
+  .col { background:#fff; border:1px solid var(--line); border-radius:8px; padding:12px 14px; min-width:0; }
+  .col h2 { margin:0; font-size:16px; color:var(--navy); }
+  .col .sub { color:var(--quiet); font-size:12.5px; margin:2px 0 8px; }
+  .col .hits { font-size:13px; margin-bottom:8px; }
+  .col.best { border:2px solid var(--navy); }
+  ol { margin:0; padding-left:22px; }
+  li { margin:0 0 9px; }
+  .doc { font-size:13.5px; }
+  .mark { font-weight:700; margin-right:4px; }
+  .mark.ok { color:var(--good); } .mark.no { color:var(--bad); }
+  .chips { margin-top:2px; }
+  .chip { display:inline-block; font-size:11.5px; padding:0 6px; margin:1px 3px 0 0; border-radius:9px;
+          background:#eef0f3; color:var(--quiet); }
+  .chip.match { background:var(--goodbg); color:var(--good); font-weight:600; }
+  .chip.clash { background:var(--badbg); color:var(--bad); font-weight:600; }
+  details { margin-top:8px; font-size:11.5px; color:var(--quiet); }
+  details code { word-break:break-all; }
+  .empty { color:var(--quiet); font-style:italic; font-size:13px; }
+  .err { color:var(--bad); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Opinion search on Apache Solr</h1>
+  <p>MAMS restaurant reviews (test split, 400 sentences) · ✓ / ✗ = gold labels satisfy every condition of the query</p>
+</header>
+<main>
+  <form id="f">
+    <input id="q" type="text" value="Great food but poor service." autocomplete="off">
+    <button type="submit">Search</button>
+  </form>
+  <div class="examples" id="ex"><span>Try:</span></div>
+  <div id="parsed"></div>
+  <div class="cols" id="cols"></div>
+</main>
+<script>
+const EXAMPLES = ["Great food but poor service.", "The food was great but the service was terrible.",
+                  "great food but rude staff", "The waiter was rude.",
+                  "Find reviews with negative opinions about price.", "great atmosphere but bad food",
+                  "Reviews with opinions about drinks."];
+const MODES = [
+  ["and", "Solr keyword AND", "edismax, mm=100%: every query word must appear"],
+  ["or", "Solr BM25", "edismax, q.op=OR: standard ranked keyword search"],
+  ["opinion", "Solr BM25 + opinion re-rank", "rq={!rerank}: top 100 re-scored by NLI fields"],
+];
+const SENT = {"+": "positive", "−": "negative", "~": "neutral"};
+const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function chip(g, cons) {
+  const asp = g.slice(0, -1), pol = SENT[g.slice(-1)];
+  let cls = "";
+  if (cons) for (const [a, s] of cons) {
+    if (a === asp && (s === null || s === pol)) { cls = "match"; break; }
+    if (a === asp) cls = "clash";
+  }
+  return `<span class="chip ${cls}">${esc(asp)} ${esc(g.slice(-1))}</span>`;
+}
+
+function render(r) {
+  const cons = r.constraints;
+  document.getElementById("parsed").innerHTML = cons
+    ? `Parsed constraints: <b>${cons.map(([a, s]) => s ? `${a} ${s}` : `${a} (any)`).join("  AND  ")}</b>
+       · ${r.n_relevant} relevant sentences in the collection`
+    : `<span class="err">The parser found no aspect in this query, so the opinion column falls back to BM25.</span>`;
+  document.getElementById("cols").innerHTML = MODES.map(([key, title, sub]) => {
+    const m = r.modes[key];
+    const hits = m.docs.filter(d => d.relevant).length;
+    const items = m.docs.length ? m.docs.map(d => {
+      const mark = d.relevant === null ? "" :
+        `<span class="mark ${d.relevant ? "ok" : "no"}">${d.relevant ? "✓" : "✗"}</span>`;
+      return `<li><div class="doc">${mark}${esc(d.text)}</div>
+              <div class="chips">${d.gold.map(g => chip(g, cons)).join("")}</div></li>`;
+    }).join("") : "";
+    return `<div class="col ${key === "opinion" ? "best" : ""}">
+      <h2>${title}</h2><div class="sub">${sub}</div>
+      <div class="hits">${cons ? `<b>${hits}</b> / ${m.docs.length} relevant in top 10` : ""}
+        · ${m.num_found} matching sentences</div>
+      ${items ? `<ol>${items}</ol>` : `<div class="empty">No sentence contains every query word.</div>`}
+      <details><summary>Solr request</summary><code>${esc(decodeURIComponent(m.request))}</code></details>
+    </div>`;
+  }).join("");
+}
+
+async function search(text) {
+  document.getElementById("q").value = text;
+  const res = await fetch("/api/search?q=" + encodeURIComponent(text));
+  const body = await res.json();
+  if (!res.ok) {
+    document.getElementById("cols").innerHTML = `<div class="err">${body.error || "error"}</div>`;
+    return;
+  }
+  render(body);
+}
+
+for (const e of EXAMPLES) {
+  const b = document.createElement("button");
+  b.type = "button"; b.textContent = e; b.onclick = () => search(e);
+  document.getElementById("ex").appendChild(b);
+}
+document.getElementById("f").onsubmit = ev => { ev.preventDefault(); search(document.getElementById("q").value); };
+search(document.getElementById("q").value);
+</script>
+</body>
+</html>
