@@ -4,7 +4,8 @@ Figures:
   figures/fig_forest.pdf  - two forest plots: (a) reranking gains per candidate pool,
                             (b) T1 - T2 across training conditions. Point = need-level
                             paired mean difference in test nDCG@10, bar = 95% bootstrap CI.
-  figures/fig_lambda.pdf  - dev nDCG@10 vs fusion weight lambda (BM25 pool, product).
+  figures/fig_lambda.pdf  - dev nDCG@10 vs fusion weight lambda on the BM25 pool:
+                            zero-shot NLI (product) and fine-tuned NLI (mean).
 
 Colour carries one meaning only, and every point is also labelled with its value:
 blue = 95% CI above zero, red = CI below zero, gray = CI includes zero.
@@ -80,15 +81,17 @@ def forest(ax, rows, title, xlim):
 
 
 def fig_forest():
-    fig, (a, b) = plt.subplots(2, 1, figsize=(2.75, 3.9),
-                               gridspec_kw={"height_ratios": [5, 7], "hspace": 0.55})
+    fig, (a, b) = plt.subplots(2, 1, figsize=(2.75, 4.35),
+                               gridspec_kw={"height_ratios": [7, 7], "hspace": 0.5})
     forest(a, [
         ("NLI on BM25", "O3(BM25) - BM25"),
         ("NLI on Qwen3-0.6B", "O3(dense) - Qwen0.6B"),
         ("NLI on hybrid", "O3(hybrid) - hybrid"),
         ("NLI on T1 (T2R)", "T2R - T1(s42)"),
+        ("Fine-tuned NLI on BM25", "NLI-FT(BM25) - BM25"),
+        ("Fine-tuned NLI on hybrid", "NLI-FT(hybrid) - hybrid"),
         ("Qwen3-Reranker-4B on hybrid", "Reranker-4B - hybrid"),
-    ], r"(a) Reranking gain over its own candidate pool", (-0.15, 0.19))
+    ], r"(a) Reranking gain over its own candidate pool", (-0.15, 0.32))
     forest(b, [
         ("seed 42", "T1 - T2 s42"),
         ("seed 123", "T1 - T2 s123"),
@@ -104,23 +107,28 @@ def fig_forest():
 
 
 def fig_lambda():
-    curve = STATS["lambda_curve_dev_bm25_product"]
-    xs = [float(k) for k in curve]
-    ys = [curve[k] for k in curve]
-    fig, ax = plt.subplots(figsize=(3.05, 1.75))
-    ax.plot(xs, ys, color=BLUE, lw=2, zorder=2)
-    ax.plot(xs, ys, "o", color=BLUE, ms=4.5, mec="white", mew=0.9, zorder=3)
-    ax.annotate(f"BM25 alone {ys[0]:.3f}", (xs[0], ys[0]), xytext=(7, 0),
-                textcoords="offset points", fontsize=8, color=INK, va="center")
-    ax.annotate(f"NLI alone {ys[-1]:.3f}", (xs[-1], ys[-1]), xytext=(0, 8),
-                textcoords="offset points", fontsize=8, color=INK, ha="right")
+    curves = [
+        ("fine-tuned NLI (mean)", STATS["lambda_curve_dev_bm25_ft_mean"], "#1a5fb4"),
+        ("zero-shot NLI (product)", STATS["lambda_curve_dev_bm25_product"], "#7fb2ee"),
+    ]
+    fig, ax = plt.subplots(figsize=(3.05, 1.95))
+    for label, curve, col in curves:
+        xs = [float(k) for k in curve]
+        ys = [curve[k] for k in curve]
+        ax.plot(xs, ys, color=col, lw=2, zorder=2)
+        ax.plot(xs, ys, "o", color=col, ms=4.2, mec="white", mew=0.9, zorder=3)
+        ax.annotate(f"{label} {ys[-1]:.3f}", (xs[-1], ys[-1]), xytext=(0, 7),
+                    textcoords="offset points", fontsize=7.5, color=INK, ha="right")
+    ys0 = curves[0][1][next(iter(curves[0][1]))]
+    ax.annotate(f"BM25 alone {ys0:.3f}", (0.0, ys0), xytext=(7, -2),
+                textcoords="offset points", fontsize=7.5, color=INK, va="center")
     ax.set_xlabel(r"fusion weight $\lambda$ on the NLI score")
     ax.set_ylabel("dev nDCG@10")
     ax.set_xlim(-0.03, 1.03)
-    ax.set_ylim(0.15, 0.285)
+    ax.set_ylim(0.14, 0.47)
     ax.grid(axis="y", color=GRID, lw=0.6, zorder=0)
-    for s in ("top", "right"):
-        ax.spines[s].set_visible(False)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
     fig.savefig(FIG / "fig_lambda.pdf", bbox_inches="tight", pad_inches=0.02)
     plt.close(fig)
 

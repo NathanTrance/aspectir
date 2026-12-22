@@ -42,7 +42,7 @@ For a query with constraints $C$ and a candidate with gold set $G(d)$, let $S$ b
 \begin{figure}[h]
   \centering
   \includegraphics[width=\columnwidth]{figures/fig_lambda.pdf}
-  \caption{Dev nDCG@10 of NLI reranking on the BM25 pool as the weight $\lambda$ on the NLI score grows (product aggregator). The curve rises monotonically to the boundary $\lambda{=}1$: the constraint signal, not a finely tuned mixture, carries the gain.}
+  \caption{Dev nDCG@10 of NLI reranking on the BM25 pool as the weight $\lambda$ on the NLI score grows: the zero-shot scorer with the product aggregator, and the fine-tuned scorer with the mean aggregator (its dev choice). Both curves peak at the boundary $\lambda{=}1$: the constraint signal, not a finely tuned mixture, carries the gain.}
   \label{fig:lambda}
 \end{figure}
 
@@ -51,6 +51,8 @@ Each pool's $\lambda$ and aggregator were chosen on its own dev grid before its 
   \setlength\itemsep{0pt}
   \item \textbf{BM25 pool.} Product at $\lambda{=}0.8$ was frozen early (dev 0.264, against 0.263 for mean and 0.260 for minimum at the same $\lambda$). The complete product curve in Figure~\ref{fig:lambda}, measured later, peaks at $\lambda{=}1$ (0.268), and mean at $\lambda{=}1$ reaches 0.264. The frozen test configuration was not changed after these values were measured.
   \item \textbf{T1 pool.} Product with $\lambda{=}0.4$ (0.293) narrowly beat $\lambda{=}0.5$ (0.292) and $\lambda{=}0.6$ (0.289).
+  \item \textbf{Fine-tuned scorer, BM25 pool.} Normalization (min--max or raw) $\times$ aggregator $\times$ $\lambda$ on dev: min--max with mean at $\lambda{=}1$ (0.436; product 0.434). At $\lambda{=}1$ the two normalizations give the same order. The zero-shot scorer, swept the same way, also peaks at $\lambda{=}1$ (product, 0.268) and scores 0.286 on test; the earlier frozen configuration ($\lambda{=}0.8$) scores 0.287.
+  \item \textbf{Fine-tuned scorer, hybrid pool.} Dev at $\lambda{=}1$: 0.460 with mean, 0.457 with product, 0.453 with minimum (zero-shot: 0.266, 0.267, 0.261).
   \item \textbf{Choosing among pools.} Selection over the three untrained pools as well would have picked the dense pool (dev 0.273). That pool scores 0.272 on test, below the hybrid pool's 0.299. This is one reason we report every pool rather than a single selected one.
 \end{itemize}
 
@@ -123,9 +125,22 @@ Table~\ref{tab:hparams} lists the fine-tuning configuration shared by all arms.
     & A1 $-$ T2 (seed 42) & $+0.018$ & $[+0.006, +0.033]$ & 0.004 & 32 / 53 / 14 \\
     & A2 $-$ T2 (seed 42) & $+0.018$ & $[+0.008, +0.028]$ & 0.0003 & 38 / 49 / 12 \\
     & A3 $-$ T2 (seed 42) & $+0.008$ & $[+0.000, +0.017]$ & 0.056 & 29 / 54 / 16 \\
+    \midrule
+    \multirow{3}{*}{\rotatebox{90}{\scriptsize NLI-FT}}
+    & NLI-FT on B4 $-$ NLI on B4 & $+0.163$ & $[+0.115, +0.214]$ & 0.0001 (0.0003) & 61 / 24 / 14 \\
+    & NLI-FT on B4 $-$ Qwen3-Embedding-4B & $+0.193$ & $[+0.140, +0.251]$ & 0.0001 (0.0003) & 65 / 19 / 15 \\
+    & NLI-FT on B1 $-$ NLI on B1, both dev-selected & $+0.129$ & $[+0.076, +0.183]$ & 0.0001 (0.0003) & 54 / 31 / 14 \\
+    \midrule
+    \multirow{6}{*}{\rotatebox{90}{\scriptsize secondary}}
+    & NLI-FT on B4 $-$ B4 & $+0.210$ & $[+0.157, +0.265]$ & 0.0001 & 66 / 17 / 16 \\
+    & NLI-FT on B4 $-$ T2R & $+0.151$ & $[+0.102, +0.205]$ & 0.0001 & 59 / 22 / 18 \\
+    & NLI-FT $-$ NLI on B4, seen (78 needs) & $+0.168$ & $[+0.121, +0.218]$ & 0.0001 & 52 / 13 / 13 \\
+    & NLI-FT $-$ NLI on B4, unseen (21 needs) & $+0.146$ & $[+0.031, +0.274]$ & 0.027 & 9 / 11 / 1 \\
+    & NLI-FT $-$ Qwen3-4B, seen (78 needs) & $+0.197$ & $[+0.137, +0.255]$ & 0.0001 & 56 / 11 / 11 \\
+    & NLI-FT $-$ Qwen3-4B, unseen (21 needs) & $+0.179$ & $[+0.037, +0.333]$ & 0.026 & 9 / 8 / 4 \\
     \bottomrule
   \end{tabular}
-  \caption{Paired comparisons over needs: mean difference, 95\% percentile bootstrap interval (2,000 resamples), two-sided sign-flip randomization $p$ (10,000 permutations) and need-level wins/ties/losses. Holm's adjustment is applied to the five primary comparisons only. Secondary comparisons are reported unadjusted and read as descriptive. Per-seed T1$-$T2 differences are $+0.080$, $+0.084$ and $+0.078$, each with $p{<}0.001$.}
+  \caption{Paired comparisons over needs: mean difference, 95\% percentile bootstrap interval (2,000 resamples), two-sided sign-flip randomization $p$ (10,000 permutations) and need-level wins/ties/losses. Holm's adjustment is applied within the five primary comparisons and, separately, within the three fine-tuned-scorer (NLI-FT) comparisons added later. Secondary comparisons are reported unadjusted and read as descriptive. Per-seed T1$-$T2 differences are $+0.080$, $+0.084$ and $+0.078$, each with $p{<}0.001$.}
   \label{tab:sig}
 \end{table*}
 
@@ -144,6 +159,7 @@ Table~\ref{tab:sig} lists every comparison quoted in the paper. With 99 needs, t
     T2R $-$ Qwen3-4B & $+.042$ & $+.040$\ci{.002}{.080} \\
     T1 $-$ T2 (3 seeds) & $+.081$ & $+.082$\ci{.050}{.118} \\
     Reranker-4B $-$ B4 & $-.094$ & $-.096$\ci{-.145}{-.054} \\
+    NLI-FT $-$ NLI on B4 & $+.163$ & $+.178$\ci{.128}{.227} \\
     \midrule
     T2R nDCG@10 & .310 & .358 \\
     BM25 nDCG@10 & .167 & .188 \\
@@ -179,6 +195,8 @@ Table~\ref{tab:sig} lists every comparison quoted in the paper. With 99 needs, t
 
 As an extractor, the NLI scorer predicts every aspect--polarity pair whose entailment score exceeds a fixed threshold. It is strongest on explicit positive and negative opinions about concrete aspects (food, service, ambience) and nearly blind to neutral ones (Table~\ref{tab:opinion}). Behavioral negativity about staff (``they ignored us'') is also weak (F1 0.17). It predicts at least one pair for 52\% of the sentences. Ranking needs less than extraction: the reranker uses the scores only to order a pool, which explains why a modest extractor still makes a strong reranker.
 
+The fine-tuned scorer (Section~\ref{sec:res-ft}) has micro P/R/F1 0.202/0.846/0.326 at the same threshold (3,779 predicted pairs, macro F1 0.369). Its training run also reports 0.298/0.595/0.397 at a threshold of 0.95, chosen on dev; that sweep was not archived. It predicts at least one pair for every sentence and asserts a polarity for 98\% of the aspects without a gold label, against 16\% for the zero-shot scorer, which keeps its precision low.
+
 \section{Reproducibility and Audit Trail}
 \label{app:repro}
 
@@ -189,7 +207,8 @@ Three scripts in the paper's \texttt{scripts/} folder produce the numbers.
   \item \texttt{compute\_stats.py} recomputes Tables~\ref{tab:main} and~\ref{tab:neg}, the primary rows of Table~\ref{tab:sig} and Figure~\ref{fig:forest} from the per-query metric files of every run. It reads the diagnostics (Table~\ref{tab:diag}) and the opinion scores (Table~\ref{tab:opinion}) from their run files.
   \item \texttt{signature\_slices.py} computes Table~\ref{tab:unseen}, the seen/unseen rows of Table~\ref{tab:sig}, Table~\ref{tab:clean}, the template-defect counts and the relevance-density figures. It first checks that a rebuild of the benchmark from the public MAMS-ACSA files matches the archived runs: identical query ids and identical per-query BM25 scores.
   \item \texttt{make\_figures.py} draws the figures.
-\end{itemize} Several values come from runs whose per-query files were not exported, and are taken from the project's decision log: the transfer numbers and the frozen rest16 base (Table~\ref{tab:transfer}a, Table~\ref{tab:neg}; D-020), the paraphrase track (Table~\ref{tab:transfer}b; D-016), the binding example 0.993/0.006 and the decl-v2 selection 0.204$\to$0.248 (D-012), the BM25-pool aggregator comparison (D-012) and the dev score of the dense pool (D-013).
+\end{itemize}
+The fine-tuned scorer and the generic-reranker study (Section~\ref{sec:res-ft}; decision log D-027, D-028) add two repository scripts. \texttt{scripts/eval\_nli\_ft.py} runs the BM25-pool protocol from the cached score grids, the hybrid dev check, the diagnostics and a rebuild of the NLI training set, whose size matches the training run. \texttt{scripts/derive\_ft\_artifacts.py} derives the dev pool and the score statistics of the fine-tuned generic rerankers from their run files. The fine-tuned model weights are not part of the repository; their cached score grids are. Several values come from runs whose per-query files were not exported, and are taken from the project's decision log: the transfer numbers and the frozen rest16 base (Table~\ref{tab:transfer}a, Table~\ref{tab:neg}; D-020), the paraphrase track (Table~\ref{tab:transfer}b; D-016), the binding example 0.993/0.006 and the decl-v2 selection 0.204$\to$0.248 (D-012), the BM25-pool aggregator comparison (D-012) and the dev score of the dense pool (D-013).
 
 \paragraph{Invalidated runs.}
 Two implementation bugs were found during the project. In each case the affected runs were deleted and re-executed, and none of them is reported.

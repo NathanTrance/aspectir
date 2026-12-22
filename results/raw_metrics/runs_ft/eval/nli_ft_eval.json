@@ -3,12 +3,16 @@
     "zs": {
       "cells": 10800,
       "share_gt_0.5": 0.0887,
-      "share_gt_0.95": 0.039
+      "share_gt_0.95": 0.039,
+      "labelled_aspects_with_a_polarity_ge_0.5": 0.3274,
+      "unlabelled_aspects_with_a_polarity_ge_0.5": 0.1579
     },
     "ft": {
       "cells": 10800,
       "share_gt_0.5": 0.3499,
-      "share_gt_0.95": 0.1847
+      "share_gt_0.95": 0.1847,
+      "labelled_aspects_with_a_polarity_ge_0.5": 0.9845,
+      "unlabelled_aspects_with_a_polarity_ge_0.5": 0.9822
     }
   },
   "bm25": {

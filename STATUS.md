@@ -1,6 +1,6 @@
 # STATUS
 
-**Last updated:** 2026-12-14 (ACL report in paper/aspectir; audit corrections D-024; public repo NathanTrance/aspectir, D-025)
+**Last updated:** 2026-12-22 (fine-tuned NLI scorer imported + re-verified, D-027; generic reranker fine-tuning, D-028; Solr demo with both scorers, D-029)
 **Milestone:** Core complete + robustness upgrades in. Ready for presentation.
 
 ## FINAL TEST LEADERBOARD (MAMS-ACSA; dev-frozen single passes)
@@ -16,7 +16,9 @@
 | B5-4B | Qwen3-Reranker-4B on B4 pool | **0.1580 — degrades its own pool at 4B too** |
 | frozen 4B | Qwen3-Embedding-4B | 0.2685 |
 | O3 | hybrid + NLI opinion rerank (λ.5) | 0.2986 |
-| **T2R** | **T1 retriever + NLI rerank (λ.4)** | **0.3102** |
+| T2R | T1 retriever + NLI rerank (λ.4) | 0.3102 |
+| O3-FT (BM25) | BM25 + fine-tuned NLI (all choices on dev) | 0.4144 |
+| **O3-FT** | **hybrid + fine-tuned NLI (raw fusion, mean, λ.5)** | **0.4615** |
 
 ## KEY FINDINGS (authoritative: paper/aspectir/main.pdf; corrections in D-024)
 
@@ -25,13 +27,16 @@
 3. **Paired flip.** Hybrid 0.028 < BM25 0.056; T2R reaches 0.206.
 4. **Parser.** 42% exact on LLM paraphrases. It also silently misreads 27/198 test queries hit by the "praising" template defect; all primary results hold without them.
 5. **Negative transfer.** The adapter loses −0.061 on both laptop and rest16. T1 vs frozen 0.6B is +0.020, n.s.
+6. **Fine-tuned NLI scorer (D-027).** +0.163 [0.115, 0.214] over the zero-shot scorer on the hybrid pool; BM25 pool fully dev-selected 0.414 vs 0.286; holds on unseen signatures (+0.146 [0.031, 0.274]). Caveats: in-domain labels, asserts a polarity for 98% of unlabelled aspects, one run, no transfer test.
+7. **Generic reranker fine-tuning (D-028, dev only).** Qwen3-Reranker-0.6B LoRA: pointwise 0.194, pairwise 0.137 < untrained 0.214 < pool 0.227.
 
 ## Packaging handoff
 
 - `paper/aspectir/` — ACL-format report (authoritative); `docs/report.md` mirrors it
 - `docs/slides_outline.md` — map of the 15-slide deck (paper refs + likely questions)
-- `Progress_Update_5min.pptx` — 6-slide, 5-minute update (`scripts/build_slides_short.py`)
-- `demo/solr/` — Apache Solr demo + Solr-backed evaluation (D-026); start with `demo/solr/start_demo.ps1 -SolrDir <solr-10.1.0>`
+- `Progress_Update_5min.pptx` — 5-minute update (`scripts/build_slides_short.py`)
+- `demo/solr/` — Apache Solr demo + Solr-backed evaluation (D-026, D-029: both NLI scorers; test AND 0.000, BM25 0.141, original 0.301, fine-tuned 0.423); start with `demo/solr/start_demo.ps1 -SolrDir <solr-10.1.0>`
+- `scripts/eval_nli_ft.py` — re-verifies the fine-tuned scorer from its cached grids (`results/raw_metrics/runs_ft/`)
 - `results/figures/*.png` + `results/raw_metrics/**` (62 files: every metrics/curve/meta, no TREC dumps)
 - `docs/review/qrel_audit_sheet.csv` — your 30-min human audit → `python scripts/audit_kappa.py`
 - Zip: `WebMining-export-<date>.zip` (git tree + results/), GitHub-ready (`opencode.jsonc` & infra docs excluded; secret-scan clean)

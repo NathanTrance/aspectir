@@ -1051,12 +1051,16 @@
       "zs": {
         "cells": 10800,
         "share_gt_0.5": 0.0887,
-        "share_gt_0.95": 0.039
+        "share_gt_0.95": 0.039,
+        "labelled_aspects_with_a_polarity_ge_0.5": 0.3274,
+        "unlabelled_aspects_with_a_polarity_ge_0.5": 0.1579
       },
       "ft": {
         "cells": 10800,
         "share_gt_0.5": 0.3499,
-        "share_gt_0.95": 0.1847
+        "share_gt_0.95": 0.1847,
+        "labelled_aspects_with_a_polarity_ge_0.5": 0.9845,
+        "unlabelled_aspects_with_a_polarity_ge_0.5": 0.9822
       }
     },
     "bm25": {
@@ -1117,6 +1121,19 @@
       "train_sentences": 3149,
       "matches_training_run": true
     }
+  },
+  "lambda_curve_dev_bm25_ft_mean": {
+    "0.0": 0.1616,
+    "0.1": 0.1873,
+    "0.2": 0.2198,
+    "0.3": 0.2564,
+    "0.4": 0.3087,
+    "0.5": 0.3508,
+    "0.6": 0.3885,
+    "0.7": 0.406,
+    "0.8": 0.418,
+    "0.9": 0.4323,
+    "1.0": 0.4356
   },
   "nli_ft_training": {
     "steps": 1474,

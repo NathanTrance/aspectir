@@ -250,6 +250,7 @@ def main() -> None:
         stats[key] = {k: o[k] for k in ("micro", "macro_f1", "gold_pairs", "pred_pairs",
                                         "coverage", "threshold") if k in o}
     stats["nli_ft_eval"] = json.loads((RM / "runs_ft/eval/nli_ft_eval.json").read_text())
+    stats["lambda_curve_dev_bm25_ft_mean"] = stats["nli_ft_eval"]["bm25_pool"]["ft"]["dev_curves"]["minmax/mean"]
     stats["nli_ft_eval"]["bm25_pool"] = {
         k: {kk: vv for kk, vv in v.items() if kk != "dev_curves"}
         for k, v in stats["nli_ft_eval"]["bm25_pool"].items()}

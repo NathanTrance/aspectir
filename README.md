@@ -8,6 +8,8 @@ food and service.
 - **Report:** `paper/aspectir/` (ACL format, `bash compile.sh`); markdown mirror in `docs/report.md`.
 - **Slides:** `Progress_Report_AspectIR.pptx` (full progress report, `scripts/build_slides.py`) and
   `Progress_Update_5min.pptx` (5-minute update, `scripts/build_slides_short.py`).
+- **Demo:** `demo/solr/` serves the pipeline from Apache Solr: keyword AND, BM25, and BM25
+  re-ranked by the original and the fine-tuned NLI scores, side by side.
 
 ## Main results (MAMS-ACSA test, nDCG@10)
 
@@ -19,11 +21,16 @@ food and service.
 | BM25 + Qwen3 hybrid (RRF) | 0.252 |
 | Qwen3-Embedding-4B (frozen) | 0.269 |
 | Hybrid + constraint-level NLI rerank | 0.299 |
-| Fine-tuned 0.6B (topical negatives) + NLI rerank | **0.310** |
+| Fine-tuned 0.6B (topical negatives) + NLI rerank | 0.310 |
+| Hybrid + NLI rerank, NLI model fine-tuned on MAMS train labels | **0.462** |
 
 - Scoring each constraint with a small NLI model (0.14B) is the component that
-  carries the gain. Its margin over the frozen 4B retriever (+0.042, 95% CI
-  [0.004, 0.077]) holds on constraint signatures seen during tuning.
+  carries the gain. Off the shelf, its margin over the frozen 4B retriever
+  (+0.042, 95% CI [0.004, 0.077]) holds on constraint signatures seen during tuning.
+- Fine-tuning that NLI model on the training split's labels adds +0.163
+  [0.115, 0.214] on the hybrid pool and also leads on unseen signatures; with
+  every choice made on dev, it lifts the BM25 pool from 0.286 to 0.414.
+  Fine-tuning the generic Qwen3-Reranker instead makes it worse (dev).
 - Hard negatives typed by the violated constraint train worse than topical
   negatives (0.157 vs 0.238 over three seeds).
 - Full tables, statistics and limitations are in the report.

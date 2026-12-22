@@ -3,7 +3,8 @@
 Everything here runs on CPU in seconds: the NLI model is never called, only
 its cached document x (aspect, polarity) entailment grids are read.
 
-1. Grid statistics (how often the scorer says "entailed").
+1. Grid statistics (how often the scorer says "entailed", also for aspects
+   the sentence has no gold label for).
 2. BM25 pool, fully reproducible here: for the zero-shot and the fine-tuned
    grid, choose normalization x aggregation x lambda on DEV, then run TEST
    once with the dev choice. Writes per-query rerank files that
@@ -115,12 +116,21 @@ def payload(run, qrels, *, lam, agg, norm, extra) -> dict:
     return m
 
 
-def grid_stats(path: Path) -> dict:
+def grid_stats(path: Path, sp: Split) -> dict:
     scores = json.loads(path.read_text(encoding="utf-8"))["scores"]
     vals = [v for cells in scores.values() for v in cells.values()]
+    # per (sentence, aspect): does any polarity reach 0.5? split by gold label presence
+    labelled, unlabelled = [], []
+    for doc, cells in scores.items():
+        gold_aspects = {a for a, _ in sp.gold.get(doc, set())}
+        for aspect in sorted({k.split("||")[0] for k in cells} - {"drinks"}):  # MAMS has no drinks labels
+            hit = any(cells[f"{aspect}||{p}"] >= 0.5 for p in ("positive", "negative", "neutral"))
+            (labelled if aspect in gold_aspects else unlabelled).append(hit)
     return {"cells": len(vals),
             "share_gt_0.5": round(sum(v > 0.5 for v in vals) / len(vals), 4),
-            "share_gt_0.95": round(sum(v > 0.95 for v in vals) / len(vals), 4)}
+            "share_gt_0.95": round(sum(v > 0.95 for v in vals) / len(vals), 4),
+            "labelled_aspects_with_a_polarity_ge_0.5": round(sum(labelled) / len(labelled), 4),
+            "unlabelled_aspects_with_a_polarity_ge_0.5": round(sum(unlabelled) / len(unlabelled), 4)}
 
 
 def main() -> None:
@@ -132,7 +142,7 @@ def main() -> None:
     aspects = list(lexicon.aspects)
     splits = {s: Split(args.prepared, s, lexicon) for s in ("dev", "test")}
     grids = {k: {s: DocOpinionScores.load(p) for s, p in v.items()} for k, v in GRIDS.items()}
-    out: dict = {"grid_stats_test": {k: grid_stats(v["test"]) for k, v in GRIDS.items()}}
+    out: dict = {"grid_stats_test": {k: grid_stats(v["test"], splits["test"]) for k, v in GRIDS.items()}}
 
     # ---- BM25 pools (identical to the archived BM25 run: checked below)
     pools = {}
