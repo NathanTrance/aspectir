@@ -1,23 +1,24 @@
-# Presentation script — 5-minute progress update
+# Presentation script — short version (≈ 5–6 minutes)
 
-Deck: `Progress_Update_5min.pptx` (6 slides). The full script runs ≈ 5 min 20 s at a normal pace; skipping the two *[optional]* parts brings it to ≈ 5 min.
+Deck: `Progress_Update_5min.pptx` (7 slides + 2 appendix slides). First used for the 5-minute progress update; updated on 2026-12-22 with the fine-tuned opinion check and the Solr demo. The full script runs ≈ 6 min at a normal pace; skipping the *[optional]* parts brings it to ≈ 5 min 15 s.
 
 | Slide | Content | Time |
 |---|---|---|
 | 1 | Title | ≈ 10 s |
-| 2 | Why it matters, the task, the benchmark | ≈ 80 s |
-| 3 | Approach + fine-tuning experiment | ≈ 75 s |
+| 2 | Why it matters, the task, the benchmark | ≈ 75 s |
+| 3 | Approach + fine-tuning experiment | ≈ 60 s |
 | 4 | Results | ≈ 70 s |
-| 5 | What we learned, next steps | ≈ 80 s |
-| 6 | Thank you | ≈ 5 s |
-| 7 | Appendix: datasets (only if asked) | — |
-| 8 | Appendix: queries and labels (only if asked) | — |
+| 5 | Live demo on Apache Solr | ≈ 45 s |
+| 6 | What we learned, what we did next | ≈ 60 s |
+| 7 | Thank you | ≈ 5 s |
+| 8 | Appendix: datasets (only if asked) | — |
+| 9 | Appendix: queries and labels (only if asked) | — |
 
 ---
 
 ## Slide 1 — Title
 
-Hi everyone. This is a quick progress update on my Web Mining project: searching reviews for specific opinions about specific aspects.
+Hi everyone. This is our Web Mining project: searching reviews for specific opinions about specific aspects.
 
 ## Slide 2 — Why it matters
 
@@ -37,7 +38,7 @@ The approach has two steps.
 
 **Step one** finds candidates by topic: BM25 combined with a dense retriever returns the top 100 sentences. That gets the topic right, but it doesn't check opinions. In parallel, a parser turns the query into conditions: food positive, service negative.
 
-**Step two** is the core. For each condition, a small off-the-shelf NLI model, about 0.14 billion parameters, checks whether a statement like "The food was good." or "The service was bad." follows from the review. A sentence only scores high if it passes all the checks. Finally, the topic score and the opinion score are combined into the ranking.
+**Step two** is the core. For each condition, a small NLI model, about 0.14 billion parameters, checks whether a statement like "The food was good." or "The service was bad." follows from the review. A sentence only scores high if it passes all the checks. Finally, the topic score and the opinion score are combined into the ranking. We first used this model off the shelf; later we also fine-tuned it, which I'll show in the results.
 
 **Fine-tuning experiment (bottom box).** I also fine-tuned the step-one retriever, a 0.6-billion-parameter model, using LoRA on the training data. The question was: can the retriever learn these opinion conditions by itself if we train it with the right examples? I'll give the answer at the end.
 
@@ -47,31 +48,39 @@ The approach has two steps.
 
 These are the test results, measured with nDCG@10; higher is better.
 
-BM25 gets 0.167. Dense and hybrid retrieval do better, around 0.22 to 0.25. Adding the opinion check lifts the hybrid to 0.299, and on the fine-tuned 0.6B retriever it reaches 0.310, about 86% above BM25.
+BM25 gets 0.167. Dense and hybrid retrieval do better, around 0.22 to 0.25. Adding the off-the-shelf opinion check lifts the hybrid to 0.299, and on the fine-tuned 0.6B retriever it reaches 0.310, about 86% above BM25.
 
-The main point: this pipeline is about five times smaller than a 4-billion-parameter embedding model, yet it beats it, 0.310 versus 0.269. One caveat, in the footnote: that advantage comes from query types the system saw during tuning. On completely new query types the two are tied. So it's a promising result, not a final one.
+The green bar is the newest result. We fine-tuned the opinion check itself on the training labels: every labelled opinion, like "food positive", becomes pairs such as "The food was good." (true) and "The food was bad." (false). With that, the hybrid pipeline reaches 0.462, plus 0.163 on the same candidates, and it also holds on query types never seen during tuning. Both versions beat a frozen 4-billion-parameter embedding model, 0.269, which is five times larger.
 
-## Slide 5 — What we learned, next steps
+*[optional]* One caveat: the fine-tuned check learns from the same kind of labels that define relevance, just on different sentences, so this is in-domain training. We haven't tested it on other review collections yet.
+
+## Slide 5 — Live demo on Apache Solr
+
+To connect this to the course, the whole pipeline also runs on Apache Solr. We index 800 review sentences, and each sentence stores its opinion scores as fields, so no model runs at search time. Solr's BM25 finds the candidates, and Solr's re-rank query re-orders the top 100 using those fields.
+
+For "The waiter was rude.", BM25 gets 4 relevant sentences in the top 10, the original check 7, and the fine-tuned check all 10. Over the whole test set: keyword AND finds nothing, because every word of the query must appear; BM25 gets 0.141; with the opinion check 0.301, and 0.423 with the fine-tuned check.
+
+## Slide 6 — What we learned, what we did next
 
 Three takeaways.
 
 **One:** for this task, checking each condition explicitly matters more than using a bigger model.
 
-**Two, the fine-tuning experiment.** Training a retriever means showing it a query, a correct sentence and some wrong sentences, so it learns to push the wrong ones away. I compared two kinds of wrong sentences: easy ones that don't mention food or service at all, and tricky near-misses, like "the food was bad", the opposite opinion. I expected the near-misses to teach the model about opinions. They did the opposite: the model got worse. The likely reason is that a near-miss for one query is often a correct answer for a similar query, so the model is told the same sentence is both right and wrong.
+**Two, the retriever experiment.** Training a retriever means showing it a query, a correct sentence and some wrong sentences, so it learns to push the wrong ones away. I compared easy wrong sentences that don't mention food or service at all with tricky near-misses, like "the food was bad". I expected the near-misses to teach the model about opinions. They did the opposite: the model got worse, probably because a near-miss for one query is often a correct answer for a similar query.
 
-**Three, the limits:** the queries come from templates, relevance comes from existing labels rather than human judgement, and new query types are still harder.
+**Three:** training paid off where the constraint check lives. Fine-tuning the opinion check added 0.163; fine-tuning a generic reranker instead made it worse.
 
-**Next steps:** first, fine-tune the NLI reranker on those near-miss examples, because the reranker reads the query and the sentence together, so it can learn what the retriever couldn't. Second, a live demo on Apache Solr: Solr's BM25 search finds the topic, and the opinion scores re-rank the results. *[optional]* Then a human check of the labels, fixing one query template, and testing on query types never seen in tuning.
+**Since the progress update** we did the two things we promised: the fine-tuned check and the Solr demo. **Next:** a learned query parser, because the rule-based one gets only 42% of free-form queries right; teaching the check when an aspect is not mentioned at all; and a human check of the labels.
 
-## Slide 6 — Thank you
+## Slide 7 — Thank you
 
 Thank you, I'm happy to take questions.
 
-## Slide 7 — Appendix: datasets (only if asked)
+## Slide 8 — Appendix: datasets (only if asked)
 
 Here are the three datasets. MAMS is the main benchmark: every sentence mentions at least two aspects, and 646 of the 3,949 sentences mix positive and negative, which is exactly the hard case. Restaurant-ACOS is a second restaurant corpus used to replicate the training results, and Laptop-ACOS tests whether a model trained on restaurants transfers to a new domain. In the table, a need is one aspect–sentiment combination, each need becomes two template queries, and a qrel is one query paired with one relevant sentence.
 
-## Slide 8 — Appendix: how queries and labels are built (only if asked)
+## Slide 9 — Appendix: how queries and labels are built (only if asked)
 
 Every need becomes two template queries; the table shows the four query types. A sentence is relevant only if every condition holds in the gold labels, so a partial match counts as wrong. For example, "Great food but poor service" has 10 relevant sentences in the test set, such as "The food was good, but it's not worth the wait, or the lousy service." Same-aspect conflicts like "food good and food bad" are excluded, and needs with no relevant sentence are dropped.
 
@@ -86,4 +95,8 @@ Every need becomes two template queries; the table shows the four query types. A
 | Are the labels reliable? | They come from the dataset's gold sentiment labels, so they're a proxy. The next step is a human check and an agreement score (Cohen's kappa). |
 | What's the "query template" fix? | One template says "praising" even for negative needs; it affects 27 of 198 test queries. All main results still hold without those queries. I'll fix it and re-run. |
 | How is this different from AND in Solr? | Solr's AND works on words: the terms just have to appear. "The service was great but the food was poor" matches "great food AND poor service" even though it's the opposite opinion. My AND is on opinions about aspects, checked per condition by the NLI model. |
+| Did you train the NLI model, or change the reranker? | The formula and parser are unchanged; we fine-tuned only the NLI model. Training pairs come from the training split's gold labels: each labelled opinion gives "true" statements (The food was good.) and "false" ones (The food was bad. / The food was okay.). Aspects without a label are never used. 99,260 pairs, one epoch, 93.6% accuracy on held-out pairs, no dev or test labels. Hybrid pipeline: 0.299 → 0.462. |
+| How was the query parser built? | Rules, no model: a lexicon of aspect words (waiter, waitress → staff), three fixed lists of sentiment words, and each aspect takes the nearest sentiment word within 40 characters; "both X and Y" shares one word. If no aspect is found we keep the BM25 order and log it. Exact on 171/198 test queries (the other 27 are a template bug), 42% on LLM paraphrases. |
+| Isn't fine-tuning on the same labels cheating? | It uses only the training split, and test sentences are different sentences. But it is in-domain supervision: the model learns the same kind of labels that define relevance, so we say so and haven't claimed it transfers. The gain also holds on query types never seen in tuning. |
+| Why did fine-tuning the generic reranker fail? | One relevance score per sentence is the wrong shape for "food good AND service bad". With pairwise training it gave 60% of candidates a score above 0.99, so its top 10 was a tie. Its training data also had no wrong-polarity examples, so it's not a perfectly fair comparison. |
 | Why did the near-miss negatives hurt? | A sentence that's wrong for one query is often right for a neighbouring one, so the model gets contradictory signals. It even got worse at finding relevant sentences at all: Recall@100 dropped from 0.64 to 0.51. |

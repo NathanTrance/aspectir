@@ -2,7 +2,8 @@
 
 Usage: python scripts/build_slides_short.py TEMPLATE.pptx OUT.pptx
 
-Six slides: title, task + benchmark, approach, results, learned + next, thanks.
+Slides: title, task + benchmark, approach, results, Solr demo, learned + next, thanks,
+then two appendix slides.
 Numbers match paper/aspectir (MAMS-ACSA test, nDCG@10). Template setup and
 drawing helpers follow scripts/build_slides.py.
 """
@@ -32,6 +33,9 @@ TINT = RGBColor(0xE8, 0xEE, 0xF6)
 HDR = RGBColor(0x1F, 0x38, 0x64)
 ROW = RGBColor(0xF2, 0xF5, 0xFA)
 WHITE = RGBColor(0xFF, 0xFF, 0xFF)
+FT = RGBColor(0x0B, 0x6E, 0x4F)      # fine-tuned opinion check (D-027)
+import pathlib
+ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 prs = Presentation(SRC)
 slides = list(prs.slides)
@@ -54,8 +58,8 @@ def set_runs(shape, lines):
 
 # ---- title slide (keep template art, swap words) ----
 t1, t2 = [sh for sh in slides[0].shapes if sh.has_text_frame and sh.text_frame.text.strip()][:2]
-set_runs(t1, ["Aspect–sentiment opinion retrieval"])
-set_runs(t2, ["Progress update — Web Mining", "Group 1"])
+set_runs(t1, ["Aspect-sentiment opinion retrieval"])
+set_runs(t2, ["Web Mining — short presentation", "Group 1"])
 slides[0].notes_slide.notes_text_frame.text = (
     "Em chào thầy và các bạn. Em xin cập nhật nhanh tiến độ đồ án Web Mining: tìm câu review "
     "theo ràng buộc khía cạnh – cảm xúc.")
@@ -229,19 +233,19 @@ arrow(s, [(xs[0] + bw, py + 0.575), (mid2, py + 0.575), (mid2, y0 + bh)])
 text(s, xs[1] + 0.15, py + 0.17, 2.6, 0.35, "constraints", size=13, color=QUIET)
 box(s, 0.6, 5.0, 12.15, 1.15, fill=TINT, line=None)
 text(s, 0.8, 5.08, 11.8, 1.0, [
-    "**Opinion check:** a small off-the-shelf NLI model (0.14B) asks whether each statement follows from the review.",
+    "**Opinion check:** a small NLI model (0.14B) asks whether each statement follows from the review (later fine-tuned).",
     "**Fine-tuning experiment:** we also fine-tuned the 0.6B retriever (LoRA) to test whether training with "
     "negatives typed by the violated constraint teaches it opinions, against simple topical negatives."], size=15)
 
 # =============== 4. Results ===============
-s = new_slide("Results so far: the opinion check gives the biggest gain",
+s = new_slide("Results: the opinion check gives the biggest gain",
     "Kết quả trên tập test của MAMS, thước đo nDCG@10. BM25 đạt 0,167. Thêm bước kiểm tra ý kiến bằng NLI "
     "đưa hybrid từ 0,252 lên 0,299, và trên retriever 0,6B đã fine-tune đạt 0,310, hơn BM25 khoảng 86%. "
     "Pipeline nhỏ này vượt mô hình embedding 4B đóng băng (0,269), nhưng lợi thế đó đến từ các loại truy vấn "
     "đã gặp khi tinh chỉnh; trên loại truy vấn mới thì hai bên ngang nhau.")
 cats = ["BM25", "Dense retriever (0.6B)", "Hybrid (BM25 + dense)", "Frozen 4B embedding model",
-        "Hybrid + opinion check", "Fine-tuned 0.6B + opinion check"]
-vals = [0.1670, 0.2215, 0.2516, 0.2685, 0.2986, 0.3102]
+        "Hybrid + opinion check", "Fine-tuned 0.6B + opinion check", "Hybrid + fine-tuned opinion check"]
+vals = [0.1670, 0.2215, 0.2516, 0.2685, 0.2986, 0.3102, 0.4615]
 cd = CategoryChartData(); cd.categories = cats; cd.add_series("Test nDCG@10", vals)
 gf = s.shapes.add_chart(XL_CHART_TYPE.BAR_CLUSTERED, Inches(0.5), Inches(1.2), Inches(8.2), Inches(5.0), cd)
 ch = gf.chart
@@ -251,13 +255,13 @@ va.has_major_gridlines = True
 va.major_gridlines.format.line.color.rgb = RGBColor(0xE3, 0xE6, 0xEA)
 va.format.line.fill.background()
 va.tick_labels.font.color.rgb = QUIET; va.tick_labels.font.size = Pt(12)
-va.maximum_scale = 0.35; va.minimum_scale = 0
+va.maximum_scale = 0.55; va.minimum_scale = 0
 va.tick_labels.number_format = '0.00'; va.tick_labels.number_format_is_linked = False
 ca = ch.category_axis
 ca.format.line.color.rgb = GREY; ca.tick_labels.font.size = Pt(13); ca.has_major_gridlines = False
 plot = ch.plots[0]
 plot.gap_width = 55
-for i, c in enumerate([GREY, GREY, GREY, DARK, NAVY, NAVY]):
+for i, c in enumerate([GREY, GREY, GREY, DARK, NAVY, NAVY, FT]):
     pt = plot.series[0].points[i]
     pt.format.fill.solid(); pt.format.fill.fore_color.rgb = c; pt.format.line.fill.background()
 plot.has_data_labels = True
@@ -265,39 +269,63 @@ dl = plot.data_labels
 dl.number_format = '0.000'; dl.number_format_is_linked = False
 dl.font.size = Pt(13); dl.font.color.rgb = INK; dl.position = XL_LABEL_POSITION.OUTSIDE_END
 text(s, 0.6, 6.25, 8.0, 0.4, "MAMS test set, nDCG@10 (higher is better)", size=13, color=QUIET)
-text(s, 9.1, 1.4, 3.8, 1.0, "+86%", size=54, bold=True, color=NAVY)
-text(s, 9.1, 2.4, 3.8, 0.8, "over BM25 (0.310 vs 0.167)", size=16)
-text(s, 9.1, 3.45, 3.8, 1.0, "5× smaller", size=40, bold=True, color=NAVY, anchor=MSO_ANCHOR.BOTTOM)
-text(s, 9.1, 4.45, 3.8, 1.3, "0.6B retriever + 0.14B opinion check beats a frozen 4B retriever (0.310 vs 0.269)*",
-     size=16)
-text(s, 9.1, 5.75, 3.8, 0.8, "* on query types seen during tuning", size=13, color=QUIET, italic=True)
+text(s, 9.1, 1.3, 3.8, 0.9, "+86%", size=44, bold=True, color=NAVY)
+text(s, 9.1, 2.15, 3.8, 0.8, "off-the-shelf check on the fine-tuned retriever, over BM25 (0.310 vs 0.167)", size=15)
+text(s, 9.1, 3.1, 3.8, 0.9, "0.462", size=44, bold=True, color=FT)
+text(s, 9.1, 3.95, 3.8, 1.1, "after fine-tuning the check on the training labels: +0.163, also on new query types*", size=15)
+text(s, 9.1, 5.15, 3.8, 1.0, "Both beat a frozen 4B embedding model (0.269) that is 5× larger", size=15)
+text(s, 9.1, 6.05, 3.8, 0.6, "* it learns from the same kind of labels that define relevance", size=12, color=QUIET, italic=True)
 
-# =============== 5. Learned + next ===============
-s = new_slide("What we learned and what comes next",
+# =============== 5. Solr demo ===============
+s = new_slide("Live demo on Apache Solr", "")
+pic = s.shapes.add_picture(str(ROOT / "demo" / "solr" / "screenshot_waiter.png"), Inches(0.5), Inches(1.2), width=Inches(8.0))
+pic.line.color.rgb = GREY; pic.line.width = Pt(0.75)
+text(s, 0.5, 1.2 + 8.0 * 900 / 1600 + 0.1, 8.0, 0.5,
+     "“The waiter was rude.”  Relevant in the top 10: BM25 4 · original check 7 · fine-tuned check 10",
+     size=13, color=QUIET)
+text(s, 8.85, 1.2, 4.05, 0.45, "Inside Solr", size=20, bold=True, color=NAVY)
+text(s, 8.85, 1.75, 4.05, 2.4, [
+    "800 review sentences, each with its opinion scores stored as fields",
+    "Solr's BM25 finds candidates; Solr's re-rank query re-orders the top 100 by the opinion fields",
+    "No model runs at search time"], size=15)
+text(s, 8.85, 4.2, 4.05, 0.45, "Test nDCG@10 in Solr", size=15, bold=True, color=NAVY)
+text(s, 8.85, 4.6, 4.05, 2.0, [
+    "Keyword AND: **0.000** (no results)",
+    "BM25: **0.141**",
+    "+ original check: **0.301**",
+    "+ fine-tuned check: **0.423**"], size=15)
+
+# =============== 6. Learned + next ===============
+s = new_slide("What we learned and what we did next",
     "Bài học: kiểm tra từng ràng buộc quan trọng hơn kích thước mô hình. Hard negative chọn theo ràng buộc bị vi phạm "
     "lại không giúp; negative chủ đề đơn giản huấn luyện tốt hơn. Giới hạn hiện tại: truy vấn sinh từ template, "
     "nhãn liên quan lấy từ nhãn ABSA, và loại truy vấn mới khó hơn. Việc tiếp theo: kiểm tra nhãn thủ công, "
     "sửa một template truy vấn rồi chạy lại, đánh giá trên loại truy vấn chưa gặp, và làm parser truy vấn tốt hơn.")
 text(s, 0.6, 1.2, 6.2, 0.45, "What we learned", size=20, bold=True, color=NAVY)
 learned = [("1", "Checking each constraint matters more than model size."),
-           ("2", "Fine-tuning with constraint-typed negatives did not teach opinions; simple topical negatives trained better."),
-           ("3", "Limits: template queries and label-based relevance; new query types are harder.")]
+           ("2", "Constraint-typed negatives did not teach the retriever opinions; simple topical negatives trained better."),
+           ("3", "Training the opinion check worked (+0.163); training a generic reranker made it worse.")]
 yy = 1.8
 for num, body in learned:
     dot(s, 0.6, yy, 0.55, num, NAVY, size=16)
     text(s, 1.35, yy - 0.15, 5.3, 0.85, body, size=16, anchor=MSO_ANCHOR.MIDDLE)
     yy += 1.3
-text(s, 7.2, 1.2, 5.6, 0.45, "Next steps", size=20, bold=True, color=NAVY)
-nxt = ["Fine-tune the NLI reranker on near-miss examples",
-       "Apache Solr demo: BM25 + opinion re-ranking",
-       "Human check of the relevance labels",
-       "Fix one query template and re-run",
-       "Evaluate on unseen query types; a more robust query parser"]
+text(s, 7.2, 1.2, 5.6, 0.45, "Since the progress update", size=20, bold=True, color=NAVY)
+done_ = ["Fine-tuned the NLI check: 0.299 → 0.462", "Apache Solr demo with a Solr-backed evaluation"]
 yy = 1.8
+for item in done_:
+    dot(s, 7.2, yy + 0.065, 0.42, "✓", GREEN, size=13)
+    text(s, 7.8, yy - 0.15, 5.0, 0.75, item, size=16, anchor=MSO_ANCHOR.MIDDLE)
+    yy += 0.8
+text(s, 7.2, 3.55, 5.6, 0.45, "Next steps", size=20, bold=True, color=NAVY)
+nxt = ["A learned query parser (42% exact on free wording)",
+       "Teach the check when an aspect is absent; test on other corpora",
+       "Human check of the relevance labels"]
+yy = 4.15
 for item in nxt:
     dot(s, 7.2, yy + 0.065, 0.42, "→", DARK, size=13)
-    text(s, 7.8, yy - 0.15, 5.0, 0.85, item, size=16, anchor=MSO_ANCHOR.MIDDLE)
-    yy += 0.98
+    text(s, 7.8, yy - 0.15, 5.0, 0.75, item, size=16, anchor=MSO_ANCHOR.MIDDLE)
+    yy += 0.8
 
 
 # ---- move thank-you slide to the end ----

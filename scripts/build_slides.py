@@ -8,6 +8,7 @@ from pptx.chart.data import CategoryChartData
 from pptx.enum.chart import XL_CHART_TYPE, XL_LABEL_POSITION
 from pptx.oxml.ns import qn
 from lxml import etree
+from pathlib import Path
 
 SRC, OUT, FIG = sys.argv[1], sys.argv[2], sys.argv[3]
 
@@ -23,6 +24,9 @@ GOOD = RGBColor(0xE2, 0xEF, 0xDA)
 BAD = RGBColor(0xFC, 0xE4, 0xE4)
 TINT = RGBColor(0xE8, 0xEE, 0xF6)
 WHITE = RGBColor(0xFF, 0xFF, 0xFF)
+FT = RGBColor(0x0B, 0x6E, 0x4F)      # fine-tuned NLI scorer (D-027)
+GREEN = RGBColor(0x2E, 0x7D, 0x32)
+ROOT = Path(__file__).resolve().parents[1]
 
 prs = Presentation(SRC)
 slides = list(prs.slides)
@@ -45,17 +49,17 @@ def set_runs(shape, lines):
         p._p.getparent().remove(p._p)
 
 t1, t2 = [sh for sh in slides[0].shapes if sh.has_text_frame and sh.text_frame.text.strip()][:2]
-set_runs(t1, ["Aspect–sentiment opinion retrieval"])
-set_runs(t2, ["Progress report — Web Mining", "Group 1"])
+set_runs(t1, ["Aspect-sentiment opinion retrieval"])
+set_runs(t2, ["Final presentation — Web Mining", "Group 1"])
 slides[0].notes_slide.notes_text_frame.text = (
-    "Em chào thầy và các bạn. Hôm nay em báo cáo tiến độ đồ án Web Mining: truy hồi câu review theo ràng buộc "
-    "khía cạnh – cảm xúc, ví dụ \"đồ ăn ngon nhưng phục vụ kém\". Em sẽ trình bày bài toán, benchmark, hệ thống, "
-    "kết quả chính, giới hạn và việc còn lại.")
+    "Hello everyone. This is our Web Mining final presentation: finding review sentences that satisfy aspect and "
+    "sentiment constraints, such as \"great food but poor service\". We cover the problem, the benchmark, the system "
+    "and its query parser, the results, how we fine-tuned the reranker, a live Apache Solr demo, the limits and the next steps.")
 
 # ---- contents slide ----
 body = [sh for sh in slides[1].shapes if sh.is_placeholder and sh.placeholder_format.idx == 13][0]
-items = ["Problem and research questions", "Benchmark and system", "Results",
-         "Honest limits", "Progress and next steps"]
+items = ["Problem and benchmark", "System and query parser", "Results",
+         "Fine-tuning the reranker", "Apache Solr demo", "Limits and next steps"]
 tf = body.text_frame
 for p, text in zip(tf.paragraphs, items):
     p.runs[0].text = text
@@ -66,7 +70,8 @@ for text in items[len(tf.paragraphs):]:
     tf._txBody.append(np_)
     tf.paragraphs[-1].runs[0].text = text
 slides[1].notes_slide.notes_text_frame.text = (
-    "Bố cục: bài toán và câu hỏi nghiên cứu, benchmark và hệ thống, kết quả, giới hạn trung thực, rồi tiến độ và hướng tiếp theo.")
+    "Outline: the problem and our benchmark, the system and its query parser, the results, fine-tuning the reranker, "
+    "the Solr demo, and finally the limits and next steps.")
 
 # ---- delete every other template slide except title, contents, thank-you ----
 keep = {0, 1, 17}
@@ -76,6 +81,10 @@ for i, sldId in enumerate(list(sldIdLst)):
         prs.part.drop_rel(sldId.rId)
         sldIdLst.remove(sldId)
 thanks_id = list(sldIdLst)[-1]
+# python-pptx names a new slide slide<N+1>.xml (N = current count); with more than 14
+# new slides that would reuse the kept thank-you slide's name (slide18.xml), so move it
+from pptx.opc.packuri import PackURI
+prs.slides[2].part.partname = PackURI("/ppt/slides/slide99.xml")
 
 # ---------------- helpers ----------------
 def new_slide(title, notes):
@@ -377,36 +386,180 @@ text(s, 0.6, 6.05, 12.1, 0.5,
      "Model: nli-deberta-v3-small, run locally. One score per (aspect, polarity), cached per document. decl-v2 was chosen on 120 dev documents, then frozen.",
      size=13, color=QUIET)
 
+# =============== 6b. Query parser ===============
+s = new_slide("How the query parser works: rules, no model",
+    "The lecturer asked how the parser was built. It is a small rule-based program, about 120 lines, with no model and no training. "
+    "Step one: find aspect words from a fixed lexicon of aliases, for example waiter, waitress and staff all mean the aspect staff. "
+    "Step two: find sentiment words from three fixed lists, positive, negative and neutral. "
+    "Step three: give each aspect the nearest sentiment word, at most 40 characters away. An aspect with no nearby sentiment word becomes "
+    "an aspect-only constraint. A small rule handles 'both X and Y', so one sentiment word is shared by both aspects. "
+    "Step four: if no aspect is found, we keep the BM25 order and record the failure; we never fall back to the gold constraints. "
+    "It is exact on 171 of the 198 test queries; the other 27 are a template bug where the query says 'praising' for a negative need. "
+    "On 150 paraphrases written by an LLM it is exact only 42% of the time, and gold constraints would add 0.044 nDCG. "
+    "The red examples show typical failures: nearest-word binding mixes up 'delicious food but terrible service', and plurals or words "
+    "outside the lists, like 'prices' or 'high', are not recognised. A learned parser is our first next step.")
+drop_body(s)
+steps = [("1. Aspect words", ["lexicon aliases:", "waiter, waitress → staff"]),
+         ("2. Sentiment words", ["fixed lists: good, great …", "bad, rude … / okay …"]),
+         ("3. Bind", ["nearest sentiment word", "within 40 characters"]),
+         ("4. Output", ["constraints, or keep BM25", "order and log a failure"])]
+x0, bw, gap = 0.6, 2.75, 0.47
+for i, (n, ls) in enumerate(steps):
+    label_box(s, x0 + i * (bw + gap), 1.3, bw, 1.15, n, ls, fill=(TINT if i == 2 else None),
+              line=(NAVY if i == 2 else GREY), lw=(2 if i == 2 else 1.25))
+    if i < 3:
+        xa = x0 + i * (bw + gap) + bw
+        arrow(s, [(xa + 0.05, 1.875), (xa + gap - 0.05, 1.875)])
+examples = [
+    ("“The waiter was rude.”", "staff −", True, ""),
+    ("“great food but rude staff”", "food +, staff −", True, ""),
+    ("“Reviews praising both food and service.”", "food +, service +", True, "“both … and” shares one sentiment word"),
+    ("“delicious food but terrible service”", "food −, service +", False, "“terrible” is nearer to “food”"),
+    ("“The prices were too high.”", "no aspect → BM25 order", False, "plural “prices”, “high” not in the lists"),
+]
+yy = 2.8
+for q_, out, ok, why in examples:
+    box(s, 0.6, yy, 7.6, 0.66, fill=(GOOD if ok else BAD), line=None)
+    text(s, 0.75, yy + 0.04, 4.2, 0.6, q_, size=14, color=INK, anchor=MSO_ANCHOR.MIDDLE)
+    text(s, 4.95, yy + 0.04, 3.2, 0.6, [("✓ " if ok else "✗ ") + out] + ([why] if why else []),
+         size=(13 if why else 14), color=(GREEN if ok else RED), bold=False, anchor=MSO_ANCHOR.MIDDLE)
+    yy += 0.76
+text(s, 8.65, 2.8, 4.3, 0.4, "How well it works", size=15, bold=True, color=NAVY)
+text(s, 8.65, 3.2, 2.1, 0.9, "171/198", size=34, bold=True, color=NAVY)
+text(s, 10.75, 3.3, 2.2, 0.9, "test template queries exact (27 = template bug)", size=13)
+text(s, 8.65, 4.2, 2.1, 0.9, "42%", size=34, bold=True, color=RED)
+text(s, 10.75, 4.3, 2.2, 0.9, "exact on 150 LLM-written paraphrases (dev)", size=13)
+text(s, 8.65, 5.2, 2.1, 0.9, "+0.044", size=34, bold=True, color=RED)
+text(s, 10.75, 5.3, 2.2, 0.9, "nDCG@10 that gold constraints would add", size=13)
+text(s, 0.6, 6.65, 12.3, 0.4, "src/aspectir/benchmark/parser.py · lexicon: src/aspectir/lexicons/restaurant.json",
+     size=12, color=QUIET)
+
 # =============== 7. Main result ===============
-s = new_slide("Opinion reranking carries the gain: 0.167 → 0.310 nDCG@10",
-    "Bảng xếp hạng trên tập test MAMS, mỗi số là một lần chạy duy nhất của cấu hình đóng băng trên dev. Tô xanh đậm là hai pipeline có NLI rerank: "
-    "O3 0,299 và T2R 0,310, tăng 86% so với BM25. T2R với retriever 0,6B vượt Qwen3-Embedding-4B đóng băng: +0,042, khoảng tin cậy [0,004; 0,077] không chứa 0 – nhưng lợi thế này chỉ có trên các chữ ký đã thấy ở dev. "
-    "Màu đỏ: reranker tổng quát Qwen3-Reranker-4B làm TỤT chính pool của nó (0,158 so với 0,252), và T2 typed negatives. "
-    "[Nguồn: STATUS.md, results/raw_metrics/runs/rerank/*_test_*.json, runs_b/qwen_rerank/.../4B/test]")
+s = new_slide("Opinion reranking carries the gain: 0.167 → 0.310 → 0.462",
+    "This is the MAMS test leaderboard; every number is one test run of a configuration chosen on dev. "
+    "The blue bars use the off-the-shelf NLI reranker: hybrid plus NLI reaches 0.299, and T2R, our fine-tuned retriever plus NLI, 0.310, "
+    "86% above BM25. T2R beats the frozen 4B embedding model by 0.042, but only on constraint combinations seen in dev. "
+    "The green bar is new since the progress report: the same small NLI model, fine-tuned on the training labels, lifts the hybrid pipeline to 0.462. "
+    "The next two slides explain it. Red: the generic 4B reranker makes its own pool worse, and so do typed negatives. "
+    "[Sources: paper Table 2; results/raw_metrics/runs*/]")
 drop_body(s)
 cats = ["T2 typed negatives", "Qwen3-Reranker-4B on hybrid", "BM25", "MiniLM dense", "Qwen3-Emb-0.6B frozen",
         "T1 topical negatives", "Hybrid BM25 + Qwen3 (RRF)", "Qwen3-Emb-4B frozen", "O3: hybrid + NLI rerank",
-        "T2R: T1 + NLI rerank"]
-vals = [0.1572, 0.1580, 0.1670, 0.2117, 0.2215, 0.2377, 0.2516, 0.2685, 0.2986, 0.3102]
-cols_ = [RED, RED, GREY, GREY, GREY, GREY, GREY, DARK, NAVY, NAVY]
+        "T2R: T1 + NLI rerank", "Hybrid + fine-tuned NLI"]
+vals = [0.1572, 0.1580, 0.1670, 0.2117, 0.2215, 0.2377, 0.2516, 0.2685, 0.2986, 0.3102, 0.4615]
+cols_ = [RED, RED, GREY, GREY, GREY, GREY, GREY, DARK, NAVY, NAVY, FT]
 cd = CategoryChartData(); cd.categories = cats; cd.add_series("Test nDCG@10", vals)
 gf = s.shapes.add_chart(XL_CHART_TYPE.BAR_CLUSTERED, Inches(0.5), Inches(1.15), Inches(8.4), Inches(5.6), cd)
 ch = gf.chart; style_chart(ch, 12)
 ch.plots[0].gap_width = 45
-ch.value_axis.maximum_scale = 0.35; ch.value_axis.minimum_scale = 0
+ch.value_axis.maximum_scale = 0.55; ch.value_axis.minimum_scale = 0
 ch.value_axis.tick_labels.number_format = '0.00'; ch.value_axis.tick_labels.number_format_is_linked = False
 color_points(ch.plots[0].series[0], cols_)
 data_labels(ch.plots[0], 12)
 ch.has_title = True
-ch.chart_title.text_frame.text = "MAMS-ACSA test, nDCG@10 (dev-frozen single passes)"
+ch.chart_title.text_frame.text = "MAMS-ACSA test, nDCG@10 (single test passes)"
 ch.chart_title.text_frame.paragraphs[0].runs[0].font.size = Pt(13)
 ch.chart_title.text_frame.paragraphs[0].runs[0].font.bold = False
 ch.chart_title.text_frame.paragraphs[0].runs[0].font.color.rgb = QUIET
-text(s, 9.2, 1.3, 3.7, 1.0, "+86%", size=54, bold=True, color=NAVY)
-text(s, 9.2, 2.3, 3.7, 0.8, "T2R over BM25 (0.310 vs 0.167)", size=15)
-text(s, 9.2, 3.25, 3.7, 1.0, "+0.042", size=54, bold=True, color=NAVY)
-text(s, 9.2, 4.25, 3.7, 1.0, "vs frozen 4B retriever, 95% CI [0.004, 0.077]; holds on seen signatures only", size=15)
-text(s, 9.2, 5.45, 3.7, 1.2, "A generic 4B reranker scores below its own pool: “relevant-ish” is not “constraint-satisfying”", size=14, color=RED)
+text(s, 9.2, 1.2, 3.7, 0.8, "+86%", size=40, bold=True, color=NAVY)
+text(s, 9.2, 1.95, 3.7, 0.7, "T2R over BM25 with the off-the-shelf NLI (0.310 vs 0.167)", size=14)
+text(s, 9.2, 2.7, 3.7, 0.8, "+0.042", size=40, bold=True, color=NAVY)
+text(s, 9.2, 3.45, 3.7, 0.7, "T2R vs frozen 4B, CI [0.004, 0.077]; seen signatures only", size=14)
+text(s, 9.2, 4.2, 3.7, 0.8, "0.462", size=40, bold=True, color=FT)
+text(s, 9.2, 4.95, 3.7, 0.7, "NLI fine-tuned on train labels (+0.163 on the same pool)", size=14)
+text(s, 9.2, 5.75, 3.7, 0.9, "A generic 4B reranker scores below its own pool: “relevant-ish” is not “constraint-satisfying”", size=13, color=RED)
+
+# =============== 7b. Fine-tuning the NLI reranker ===============
+s = new_slide("Fine-tuning the NLI reranker: 0.299 → 0.462 nDCG@10",
+    "The lecturer asked whether we trained the NLI model or changed the reranker. In the progress report the NLI model was used off the shelf. "
+    "Since then we fine-tuned it, and only it: the formula and the parser are unchanged. "
+    "The training data comes from the gold labels of the training split. Take this training sentence, labelled food positive and staff negative. "
+    "Every positive wording about food, like 'The food was good.', becomes an entailment pair; the negative and neutral wordings about food "
+    "become contradiction pairs; the same for staff. Aspects without a label, like price here, are never used, because a missing label does not "
+    "prove the opinion is absent. That gives 99,260 pairs from 3,149 sentences. One epoch of training; 93.6% accuracy on held-out pairs. "
+    "No dev or test label is used. "
+    "Result on the right: on the hybrid pool, 0.299 becomes 0.462, plus 0.163 with a confidence interval from 0.115 to 0.214. "
+    "Because that configuration was not chosen on an archived dev sweep, we re-ran the full protocol on the BM25 pool with every choice on dev: "
+    "0.286 becomes 0.414. And unlike the off-the-shelf model, the gain holds on the 21 needs never seen in dev. "
+    "Caveat: the model now learns from the same kind of labels that define relevance, on different sentences, so this is in-domain supervision. "
+    "[Sources: D-027; scripts/eval_nli_ft.py; paper Section 6.3]")
+drop_body(s)
+text(s, 0.6, 1.2, 6.4, 0.4, "Training pairs from gold labels (train split only)", size=15, bold=True, color=NAVY)
+box(s, 0.6, 1.65, 6.4, 0.95, fill=TINT, line=None)
+text(s, 0.75, 1.68, 6.1, 0.5, "“The food was good but our waiters were pushy, rude and dumb.”", size=13, bold=True, color=NAVY)
+text(s, 0.75, 2.2, 6.1, 0.35, "gold labels:  food +   staff −", size=12, color=QUIET)
+pairs = [("ENTAIL", "“The food was good.” “… great.” “… delicious.”  ·  “The staff was rude.” “… terrible.” …", GOOD, GREEN),
+         ("CONTRADICT", "“The food was bad.” “… okay.” …  ·  “The staff was friendly.” “… average.” …", BAD, RED),
+         ("NEVER USED", "aspects without a label, e.g. price: a missing label is not proof of absence", RGBColor(0xEE, 0xF0, 0xF3), QUIET)]
+yy = 2.75
+for tag, body_t, fill, c in pairs:
+    box(s, 0.6, yy, 6.4, 0.78, fill=fill, line=None)
+    text(s, 0.75, yy + 0.04, 1.55, 0.7, tag, size=13, bold=True, color=c, anchor=MSO_ANCHOR.MIDDLE)
+    text(s, 2.3, yy + 0.04, 4.6, 0.7, body_t, size=13, color=INK, anchor=MSO_ANCHOR.MIDDLE)
+    yy += 0.88
+text(s, 0.6, 5.45, 6.4, 1.3, [
+    "**99,260 pairs** from 3,149 sentences · 1 epoch · held-out accuracy 0.936",
+    "Same 0.14B model, formula and parser; no dev or test label used"], size=14)
+cd = CategoryChartData(); cd.categories = ["BM25 pool (all choices on dev)", "Hybrid pool"]
+cd.add_series("Off-the-shelf NLI", [0.2855, 0.2986])
+cd.add_series("Fine-tuned NLI", [0.4144, 0.4615])
+gf = s.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(7.3), Inches(1.15), Inches(5.6), Inches(3.75), cd)
+ch = gf.chart; style_chart(ch, 12)
+ch.has_legend = True; ch.legend.include_in_layout = False
+from pptx.enum.chart import XL_LEGEND_POSITION
+ch.legend.position = XL_LEGEND_POSITION.TOP; ch.legend.font.size = Pt(12)
+ch.value_axis.maximum_scale = 0.55; ch.value_axis.minimum_scale = 0
+ch.value_axis.tick_labels.number_format = '0.00'; ch.value_axis.tick_labels.number_format_is_linked = False
+ch.plots[0].gap_width = 70; ch.plots[0].overlap = 0
+for ser, c in zip(ch.plots[0].series, [NAVY, FT]):
+    ser.format.fill.solid(); ser.format.fill.fore_color.rgb = c
+data_labels(ch.plots[0], 12)
+text(s, 7.4, 4.95, 5.5, 0.4, "Test nDCG@10, 99 needs / 198 queries", size=12, color=QUIET)
+text(s, 7.4, 5.35, 2.4, 0.8, "+0.163", size=34, bold=True, color=FT)
+text(s, 9.8, 5.42, 3.1, 0.8, "hybrid pool, 95% CI [0.115, 0.214]", size=13)
+text(s, 7.4, 6.05, 2.4, 0.8, "+0.146", size=34, bold=True, color=FT)
+text(s, 9.8, 6.12, 3.1, 0.8, "on the 21 needs never seen in dev (CI above 0)", size=13)
+
+# =============== 7c. What fine-tuning changed ===============
+s = new_slide("What fine-tuning changed, and what it did not fix",
+    "Left: what changed inside the NLI scorer. It now finds 85% of the gold opinions instead of 22%. But it also says yes too easily: "
+    "for 98% of the aspects a sentence does not even mention, it still picks some polarity, because training never showed it a missing aspect. "
+    "So as an opinion extractor its precision is still about 0.20. For ranking this matters less, because inside a pool a sentence with the "
+    "requested polarity still scores higher than one with the opposite polarity. Wrong-polarity results in the top 10 drop from 0.149 to 0.086. "
+    "What it did not fix: partial matches, sentences that satisfy only one of two constraints, rise to 0.369 of the top 10. "
+    "Right: we also tried to fine-tune the generic reranker, Qwen3-Reranker-0.6B with LoRA, on the same training split, with two losses. "
+    "Both got worse than the untrained model, which was already below its pool. The pairwise version gives almost every candidate a score "
+    "above 0.99, so its top 10 is a tie. To be fair, its training groups had only topical negatives, so it never saw a wrong-polarity example; "
+    "the comparison is not perfectly like-for-like, and it was run on dev only. "
+    "[Sources: D-027, D-028; paper Table 3]")
+drop_body(s)
+text(s, 0.6, 1.2, 6.2, 0.4, "Inside the NLI scorer (test)", size=15, bold=True, color=NAVY)
+table(s, 0.6, 1.65, 6.2, [
+    ["", "Off the shelf", "Fine-tuned"],
+    ["Gold opinions found (recall)", "22%", "**85%**"],
+    ["Precision as an extractor", "21%", "20%"],
+    ["Unmentioned aspects given a polarity", "16%", "**98%**"],
+    ["Wrong-polarity results in top 10*", "0.149", "**0.086**"],
+    ["Partial matches in top 10*", "0.286", "0.369"]], [3.3, 1.45, 1.45], size=13, tints={3: BAD, 5: BAD})
+text(s, 0.6, 4.15, 6.2, 0.4, "* BM25 pool; BM25 alone: 0.224 wrong polarity, 0.227 partial", size=12, color=QUIET)
+text(s, 0.6, 4.6, 6.2, 2.0, [
+    "It finds far more opinions but also “sees” aspects that are not there.",
+    "Ranking still works: the requested polarity scores above the opposite one.",
+    "Still unsolved: sentences that satisfy only one constraint."], size=14)
+text(s, 7.2, 1.2, 5.7, 0.4, "Fine-tuning the generic reranker instead", size=15, bold=True, color=RED)
+cd = CategoryChartData(); cd.categories = ["Pool, no reranking", "Untrained", "LoRA, pointwise", "LoRA, pairwise"]
+cd.add_series("dev nDCG@10", [0.2272, 0.2139, 0.1936, 0.1368])
+gf = s.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(7.2), Inches(1.6), Inches(5.7), Inches(3.3), cd)
+ch = gf.chart; style_chart(ch, 12); ch.has_title = False
+ch.value_axis.maximum_scale = 0.30; ch.value_axis.minimum_scale = 0
+ch.value_axis.tick_labels.number_format = '0.00'; ch.value_axis.tick_labels.number_format_is_linked = False
+ch.plots[0].gap_width = 60
+color_points(ch.plots[0].series[0], [GREY, RED, RED, RED])
+data_labels(ch.plots[0], 12)
+text(s, 7.2, 4.95, 5.7, 0.4, "Qwen3-Reranker-0.6B on the hybrid pool, dev nDCG@10", size=12, color=QUIET)
+text(s, 7.2, 5.35, 5.7, 1.4, [
+    "Pairwise training: 60% of candidates score ≥ 0.99, so the top 10 is a tie.",
+    "Its training groups had no wrong-polarity examples: not a like-for-like test."], size=13)
 
 # =============== 8. RQ2 ===============
 s = new_slide("RQ2: typed hard negatives lose at matched budget",
@@ -505,7 +658,7 @@ s = new_slide("Evaluation design: normal sizes, one known weakness",
     "nhưng đây là split chính thức của MAMS, phổ biến với benchmark dựng từ dữ liệu ABSA. Điểm yếu thật sự: nhu cầu được liệt kê riêng cho từng split, "
     "nên dev và test dùng chung 78/99 chữ ký; λ được chọn trên truy vấn gần như trùng với test. Em đã đo giới hạn này: trên 21 chữ ký chưa thấy, "
     "T2R chỉ hòa Qwen3-4B đóng băng (−0,001), trong khi trên chữ ký đã thấy hơn +0,053. Thiết kế chuẩn hơn là cross-validation 5-fold tách theo chữ ký, giống TREC: topic tuning và topic test tách rời "
-    "trên cùng một kho lớn hơn. Ước tính khoảng 3–4 giờ GPU. [Nguồn: docs/report.md §3.2, §6.6; src/aspectir/benchmark/build.py]")
+    "trên cùng một kho lớn hơn. Ước tính khoảng 3–4 giờ GPU. [Nguồn: docs/report.md §3.2, §6.7; src/aspectir/benchmark/build.py]")
 drop_body(s)
 table(s, 0.6, 1.3, 7.3, [
     ["Aspect", "This project", "Common practice"],
@@ -530,28 +683,32 @@ text(s, 0.85, 5.3, 11.8, 1.0, [
     size=14)
 
 # =============== 11. Limits ===============
-s = new_slide("Honest limits: the 4B margin holds only on seen signatures",
-    "Giới hạn trung thực. Dev và test dùng chung 78/99 chữ ký nhu cầu, nên em đánh giá riêng 21 nhu cầu chưa từng thấy (42 truy vấn). "
-    "Ở đó mỗi truy vấn chỉ có trung bình 1,4 câu liên quan. Lợi thế của T2R so với Qwen3-4B đóng băng biến mất (−0,001; trên chữ ký đã thấy là +0,053). "
-    "Mức tăng của NLI rerank so với pool của nó vẫn giữ độ lớn (+0,051 so với +0,046) nhưng với 21 nhu cầu thì chưa có ý nghĩa thống kê. "
-    "Ngoài ra em phát hiện một lỗi template: mẫu thứ hai cho hai khía cạnh cùng cực luôn viết 'praising', kể cả khi nhu cầu là tiêu cực hay trung tính – "
-    "27/198 truy vấn test. Bỏ các truy vấn này thì mọi kết quả chính vẫn giữ nguyên. [Nguồn: paper/aspectir/generated/signature_slices.json]")
+s = new_slide("Honest limits: seen and unseen constraint combinations",
+    "Dev and test share 78 of 99 needs, so we score the 21 needs never seen in dev separately, 42 queries with only 1.4 relevant sentences each. "
+    "With the off-the-shelf NLI, T2R's lead over the frozen 4B model disappears there: minus 0.001, against plus 0.053 on seen needs. "
+    "The fine-tuned NLI keeps its lead on unseen needs: plus 0.179 over the 4B model, with an interval above zero. Its training pairs are per "
+    "aspect and polarity, so a new combination of known aspect-polarity pairs is not new to it. "
+    "Other limits: a template bug in 27 test queries (all main results hold without them); relevance comes from labels, and MAMS itself has some "
+    "reversed labels; the fine-tuned model learns from the same kind of labels; 99 needs detect differences of about 0.05. "
+    "[Sources: paper Table 7 and Section 6.7]")
 drop_body(s)
 table(s, 0.6, 1.3, 7.2, [
     ["System", "All 198 q", "Seen 156 q", "Unseen 42 q"],
     ["BM25", "0.167", "0.179", "0.122"],
     ["Qwen3-Emb-4B frozen", "0.269", "0.290", "0.190"],
-    ["NLI on hybrid", "0.299", "0.319", "**0.224**"],
-    ["T2R", "**0.310**", "**0.343**", "0.189"],
+    ["NLI on hybrid", "0.299", "0.319", "0.224"],
+    ["T2R", "0.310", "0.343", "0.189"],
+    ["Fine-tuned NLI on hybrid", "**0.462**", "**0.486**", "**0.369**"],
     ["T2R − frozen 4B", "+0.042", "+0.053*", "**−0.001**"],
-    ["NLI − its hybrid pool", "+0.047", "+0.046*", "+0.051"]], [2.5, 1.5, 1.6, 1.6], size=14, tints={5: BAD})
-text(s, 0.6, 4.25, 7.2, 1.0, "* 95% CI excludes 0. Unseen needs have 1.4 relevant sentences per query (seen: 25.0); with 21 needs no unseen difference is significant.",
+    ["Fine-tuned NLI − frozen 4B", "+0.193", "+0.197*", "**+0.179***"]], [2.5, 1.5, 1.6, 1.6], size=14,
+    tints={5: GOOD, 6: BAD, 7: GOOD})
+text(s, 0.6, 4.75, 7.2, 1.0, "* 95% CI excludes 0. Unseen needs have 1.4 relevant sentences per query (seen: 25.0). With the off-the-shelf NLI no unseen difference is significant; with the fine-tuned NLI both are.",
      size=13, color=QUIET)
 bullets_list = [
     "Template defect: 27/198 test queries say “praising” for negative or neutral needs; all primary results hold without them",
-    "Dev/test share 78/99 signatures; λ was tuned on identical wordings",
-    "Qrels come from labels; human audit not yet done",
-    "99 needs detect differences of ≈0.05 nDCG@10",
+    "Relevance comes from labels (some MAMS labels are reversed); human audit not yet done",
+    "The fine-tuned NLI learns from the same kind of labels: in-domain, untested on other corpora",
+    "Dev/test share 78/99 signatures; 99 needs detect differences of ≈0.05",
     "rest16 replication is a single seed",
 ]
 text(s, 8.2, 1.3, 4.7, 0.4, "Other limits", size=15, bold=True, color=NAVY)
@@ -562,17 +719,48 @@ for p in tb.text_frame.paragraphs:
     bu = etree.SubElement(pPr, qn("a:buChar")); bu.set("char", "•")
     p.space_after = Pt(8)
 
+# =============== 11b. Solr demo ===============
+s = new_slide("Apache Solr demo: keyword AND vs BM25 vs opinion re-rank",
+    "To fit the course, the whole pipeline also runs on Apache Solr 10. We index the 800 dev and test sentences. Each sentence stores its text, "
+    "its gold labels for display, and 54 numbers: the NLI scores of the off-the-shelf and the fine-tuned model for every aspect and polarity. "
+    "So no model runs at query time. The page compares four columns. Keyword AND, Solr's mm equals 100 percent, finds nothing, because every query "
+    "word must appear in one sentence. BM25 ranks by words. The two right columns re-rank BM25's top 100 inside Solr, with the rerank query "
+    "parser and a function query over the score fields. For 'The waiter was rude.' BM25 gets 4 relevant sentences in the top 10, the "
+    "off-the-shelf NLI 7, and the fine-tuned NLI 10. On the full test set, with choices made on dev: 0.000, 0.141, 0.301 and 0.423 nDCG@10, "
+    "and Solr's own re-rank returns exactly the same top 10 as our Python code on all 198 queries. "
+    "[Sources: demo/solr/, D-026, D-029]")
+drop_body(s)
+pic = s.shapes.add_picture(str(ROOT / "demo" / "solr" / "screenshot_waiter.png"), Inches(0.5), Inches(1.2), width=Inches(7.6))
+pic.line.color.rgb = GREY; pic.line.width = Pt(0.75)
+text(s, 0.5, 1.2 + 7.6 * 900 / 1600 + 0.08, 7.6, 0.6,
+     "“The waiter was rude.”  Relevant in the top 10: BM25 4 · off-the-shelf NLI 7 · fine-tuned NLI 10",
+     size=13, color=QUIET)
+text(s, 8.45, 1.2, 4.45, 0.4, "Solr-backed evaluation (test)", size=15, bold=True, color=NAVY)
+table(s, 8.45, 1.65, 4.45, [
+    ["Solr mode", "nDCG@10"],
+    ["Keyword AND (mm=100%)", "0.000"],
+    ["BM25 (q.op=OR)", "0.141"],
+    ["+ off-the-shelf NLI (rq)", "0.301"],
+    ["+ fine-tuned NLI (rq)", "**0.423**"]], [3.15, 1.3], size=13, tints={1: BAD, 4: GOOD})
+text(s, 8.45, 3.85, 4.45, 3.0, [
+    "800 sentences; NLI scores stored as 54 float fields, so no model runs at query time",
+    "Re-rank inside Solr: rq={!rerank reRankDocs=100} + a function query over the fields",
+    "Same top 10 as our Python fusion on 198/198 queries",
+    "Aggregation and λ chosen on dev, test run once"], size=13)
+
 # =============== 12. Takeaways ===============
 s = new_slide("Takeaways",
-    "Ba thông điệp: một, chấm điểm ràng buộc tường minh lúc rerank quan trọng hơn kích thước backbone; hai, negative chủ đề tốt hơn negative gắn nhãn vi phạm, "
-    "ít nhất trên MAMS; ba, fine-tune thì giòn, rerank thì bền.")
+    "Three messages. One: checking each constraint explicitly at rerank time matters more than model size. "
+    "Two: topical negatives train the retriever better than negatives typed by the violated constraint, at least on MAMS. "
+    "Three: training paid off where the constraint logic lives. Fine-tuning the retriever barely helped and transferred badly; "
+    "fine-tuning the small NLI checker added 0.163; fine-tuning a generic reranker made it worse.")
 drop_body(s)
 cards = [("1", "Right signal beats big model",
-          "0.6B retriever + 0.14B NLI reranker: 0.310 vs frozen 4B 0.269 (CI excludes 0); the margin comes from seen signatures."),
+          "0.6B retriever + 0.14B NLI reranker: 0.310 vs frozen 4B 0.269; with the NLI fine-tuned, 0.462 on the hybrid pool."),
          ("2", "Topical beats typed negatives",
           "Typed negatives lose by 0.081 on MAMS (3 seeds, 4B too) and collapse recall; reversed but n.s. on rest16."),
-         ("3", "Training is brittle, reranking is robust",
-          "The adapter transfers negatively (−0.061); the reranker needs no training. Parsing (42%) is the next bottleneck.")]
+         ("3", "Train the checker, not the retriever",
+          "Retriever fine-tuning: +0.020 and negative transfer. NLI fine-tuning: +0.163. Generic reranker fine-tuning: worse. Parsing (42%) is next.")]
 for i, (num, head, body_t) in enumerate(cards):
     x = 0.6 + i * 4.1
     box(s, x, 1.4, 3.8, 4.6, fill=TINT, line=None)
@@ -585,24 +773,26 @@ for i, (num, head, body_t) in enumerate(cards):
     text(s, x + 0.3, 3.8, 3.3, 2.1, body_t, size=15)
 
 # =============== 13. Progress & next steps ===============
-s = new_slide("Progress and next steps",
-    "Tiến độ: phần lõi đã xong – benchmark, mười hệ so sánh, nghiên cứu negative ba seed, chuyển miền, track paraphrase, báo cáo và các số liệu có artifact. "
-    "Việc còn lại: fine-tune reranker NLI trên các near-miss, làm demo trên Apache Solr (BM25 + rerank theo ý kiến), audit nhãn thủ công 30 phút để có hệ số kappa, sửa template 'praising' rồi chạy lại, đánh giá cross-validation 5-fold tách theo chữ ký, rồi các hướng mở rộng: "
-    "parser mạnh hơn, rerank trên pool 4B, thêm seed cho rest16.")
+s = new_slide("What we did and what comes next",
+    "Done: the benchmark, more than ten systems, the negative-sampling study, transfer and paraphrase tests, the fine-tuned NLI reranker, "
+    "the Solr demo and the report, with every number traced to a run file. "
+    "Next: a learned query parser, since parsing is now the weakest step; teaching the NLI model when an aspect is absent; testing the "
+    "fine-tuned NLI on the other review corpora; a human check of the relevance labels; fixing the 'praising' template; and a cross-validated "
+    "evaluation with no shared constraint combinations between tuning and test.")
 drop_body(s)
 text(s, 0.6, 1.2, 6, 0.45, "Done", size=20, bold=True, color=NAVY)
-done = ["Deterministic, audited benchmark (MAMS + 2 ACOS corpora)",
+done = ["Audited benchmark (MAMS + 2 ACOS corpora)",
         "10+ systems: BM25, dense, hybrid, generic and NLI rerankers",
         "Negative-sampling study: 3 seeds, ablations, 4B, 4× budget",
-        "Transfer, paraphrase track, diagnostic metrics",
-        "Reproducible pipeline: tests, frozen benchmark, scripted statistics",
-        "ACL-style report; numbers recomputed from run files"]
-remaining = ["Fine-tune the NLI reranker on near-miss negatives",
-             "Apache Solr demo: BM25 + opinion re-ranking",
+        "NLI reranker fine-tuned on train labels: 0.462",
+        "Apache Solr demo with a Solr-backed evaluation",
+        "ACL-style report; every number from a run file"]
+remaining = ["Learned query parser (42% on free wording)",
+             "Teach the NLI model when an aspect is absent",
+             "Test the fine-tuned NLI on other corpora (ACOS)",
              "Human qrel audit (30 min) → Cohen's kappa",
              "Fix the “praising” template and re-run",
-             "Signature-disjoint 5-fold CV evaluation",
-             "Robust parser; NLI on the 4B pool; more rest16 seeds"]
+             "Signature-disjoint 5-fold CV evaluation"]
 def checklist(x, items, mark, mc):
     yy = 1.75
     for it in items:
