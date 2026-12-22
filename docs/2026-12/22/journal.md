@@ -7,4 +7,4 @@
 
 ## Open
 - Paper, report and both decks: add the fine-tuned scorer.
-- Solr demo: index the fine-tuned scores.
+- ~~Solr demo: index the fine-tuned scores~~ done (D-029): test AND 0.000, BM25 0.141, original NLI 0.301, fine-tuned NLI 0.423.

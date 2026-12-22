@@ -1,16 +1,21 @@
 """Apache Solr demo: keyword AND vs BM25 vs BM25 + constraint-level opinion re-ranking.
 
-The opinion scores are the cached NLI entailment grid of the paper
-(results/raw_metrics/runs/opinion/mams_acsa_{split}_pairs_grid.json): one
-probability per (sentence, aspect, sentiment), stored in Solr as float fields.
+The opinion scores are cached NLI entailment grids: one probability per
+(sentence, aspect, sentiment), stored in Solr as float fields. Two scorers are
+indexed side by side:
+  zs  the original, zero-shot NLI model   (fields nli_<aspect>_<sentiment>;
+      results/raw_metrics/runs/opinion/mams_acsa_{split}_pairs_grid.json)
+  ft  the NLI model fine-tuned on MAMS train labels, D-027 (fields nlift_...;
+      results/raw_metrics/runs_ft/opinion_ft/mams_acsa_{split}_pairs_grid.json)
 Re-ranking runs inside Solr with the rerank query parser (rq) and a function
-query that multiplies the per-constraint fields.
+query that combines the per-constraint fields (product, mean or min).
 
 Subcommands (run from the repository root):
   setup     add the demo fields to the Solr core (idempotent)
-  index     index MAMS dev + test sentences with gold labels and NLI scores
-  search    run one query in all three modes and print the top results
-  evaluate  choose lambda on dev, run test once, write results/raw_metrics/runs/solr/
+  index     index MAMS dev + test sentences with gold labels and both NLI scorers
+  search    run one query in all modes and print the top results
+  evaluate  choose aggregation + lambda on dev per scorer, run test once,
+            write results/raw_metrics/runs/solr/solr_eval_test_v2.json
   serve     local web page for live demos (http://127.0.0.1:8000)
 """
 from __future__ import annotations
@@ -32,12 +37,19 @@ sys.path.insert(0, str(ROOT / "src"))
 from aspectir.benchmark.lexicon import AspectLexicon  # noqa: E402
 from aspectir.benchmark.parser import parse_query  # noqa: E402
 from aspectir.evaluation.metrics import ndcg_at_k, paired_bootstrap_needs, recall_at_k  # noqa: E402
-from aspectir.reranking.combine import fuse, rank  # noqa: E402
+from aspectir.reranking.combine import aggregate, fuse, rank  # noqa: E402
 
 POLS = ("positive", "negative", "neutral")
 SIGN = {"positive": "+", "negative": "−", "neutral": "~"}
 POOL = 100
 LAMBDA_GRID = [round(0.1 * i, 1) for i in range(11)]
+AGGS = ("product", "mean", "min")
+RM = ROOT / "results" / "raw_metrics"
+SCORERS = {
+    "zs": {"label": "original NLI", "prefix": "nli", "grid": RM / "runs" / "opinion"},
+    "ft": {"label": "fine-tuned NLI", "prefix": "nlift", "grid": RM / "runs_ft" / "opinion_ft"},
+}
+EVAL_V2 = RM / "runs" / "solr" / "solr_eval_test_v2.json"
 
 
 # ---------------------------------------------------------------- data
@@ -50,8 +62,8 @@ def load_jsonl(path: Path) -> list[dict]:
         return [json.loads(line) for line in f if line.strip()]
 
 
-def load_grid(split: str) -> dict[str, dict[str, float]]:
-    path = ROOT / "results" / "raw_metrics" / "runs" / "opinion" / f"mams_acsa_{split}_pairs_grid.json"
+def load_grid(split: str, scorer: str = "zs") -> dict[str, dict[str, float]]:
+    path = SCORERS[scorer]["grid"] / f"mams_acsa_{split}_pairs_grid.json"
     return json.loads(path.read_text(encoding="utf-8"))["scores"]
 
 
@@ -111,8 +123,8 @@ class Solr:
         return f"{self.base}{path}?" + urllib.parse.urlencode(params)
 
 
-def field_name(aspect: str, sentiment: str) -> str:
-    return f"nli_{aspect}_{sentiment}"
+def field_name(aspect: str, sentiment: str, scorer: str = "zs") -> str:
+    return f"{SCORERS[scorer]['prefix']}_{aspect}_{sentiment}"
 
 
 # ---------------------------------------------------------------- setup + index
@@ -123,8 +135,8 @@ def cmd_setup(solr: Solr, _args) -> None:
         {"name": "text", "type": "text_en", "stored": True, "indexed": True},
         {"name": "split", "type": "string", "stored": True, "indexed": True},
         {"name": "gold", "type": "string", "stored": True, "indexed": True, "multiValued": True},
-    ] + [{"name": field_name(a, p), "type": "pfloat", "stored": True, "indexed": True, "docValues": True}
-         for a in aspects for p in POLS]
+    ] + [{"name": field_name(a, p, sc), "type": "pfloat", "stored": True, "indexed": True,
+          "docValues": True} for sc in SCORERS for a in aspects for p in POLS]
     missing = [f for f in wanted if f["name"] not in have]
     if missing:
         solr.post("/schema", {"add-field": missing})
@@ -135,16 +147,17 @@ def cmd_index(solr: Solr, args) -> None:
     solr.post("/update?commit=true", {"delete": {"query": "*:*"}})
     total = 0
     for split in args.splits:
-        grid = load_grid(split)
+        grids = {sc: load_grid(split, sc) for sc in SCORERS}
         gold = load_gold(split)
         docs = []
         for rec in load_jsonl(data_dir(split) / "corpus.jsonl"):
             did = rec["doc_id"]
             doc = {"id": did, "text": rec["text"], "split": split,
                    "gold": sorted(f"{a}{SIGN[s]}" for a, s in gold.get(did, set()))}
-            for key, val in grid[did].items():
-                a, p = key.split("||")
-                doc[field_name(a, p)] = float(val)
+            for sc, grid in grids.items():
+                for key, val in grid[did].items():
+                    a, p = key.split("||")
+                    doc[field_name(a, p, sc)] = float(val)
             docs.append(doc)
         for i in range(0, len(docs), 500):
             solr.post("/update", docs[i:i + 500])
@@ -166,25 +179,33 @@ def keyword_params(text: str, split: str, rows: int, op: str) -> list[tuple[str,
     return params
 
 
-def opinion_function(constraints: list[tuple[str, str | None]]) -> str:
+def opinion_function(constraints: list[tuple[str, str | None]], scorer: str = "zs",
+                     agg: str = "product") -> str:
     parts = []
     for a, s in constraints:
         if s is None:  # aspect only: strongest polarity, as in reranking/stage.py
-            parts.append(f"max(max({field_name(a, 'positive')},{field_name(a, 'negative')}),"
-                         f"{field_name(a, 'neutral')})")
+            parts.append(f"max(max({field_name(a, 'positive', scorer)},{field_name(a, 'negative', scorer)}),"
+                         f"{field_name(a, 'neutral', scorer)})")
         else:
-            parts.append(field_name(a, s))
-    return parts[0] if len(parts) == 1 else "product(" + ",".join(parts) + ")"
+            parts.append(field_name(a, s, scorer))
+    if len(parts) == 1:
+        return parts[0]
+    if agg == "mean":
+        return f"div(sum({','.join(parts)}),{len(parts)})"
+    if agg == "min":
+        return "min(" + ",".join(parts) + ")"
+    return "product(" + ",".join(parts) + ")"
 
 
-def rerank_params(text: str, split: str, rows: int, constraints, lam: float) -> list[tuple[str, str]]:
+def rerank_params(text: str, split: str, rows: int, constraints, lam: float,
+                  scorer: str = "zs", agg: str = "product") -> list[tuple[str, str]]:
     """(1-λ)·minmax(BM25) + λ·minmax(C) inside Solr: both scaled to [0,1] over the
     top-100 pool, so weight λ/(1-λ) gives the same order."""
     weight = 1e6 if lam >= 1.0 else lam / (1.0 - lam)
     return keyword_params(text, split, rows, "OR") + [
         ("rq", f"{{!rerank reRankQuery=$rqq reRankDocs={POOL} reRankWeight={weight:g} "
                f"reRankScale=0-1 reRankMainScale=0-1}}"),
-        ("rqq", "{!func}" + opinion_function(constraints)),
+        ("rqq", "{!func}" + opinion_function(constraints, scorer, agg)),
     ]
 
 
@@ -196,24 +217,25 @@ def parse(text: str, lexicon: AspectLexicon):
 
 
 def client_rerank(ir: dict[str, float], constraints, lam: float,
-                  grid: dict[str, dict[str, float]]) -> list[str]:
+                  grid: dict[str, dict[str, float]], agg: str = "product") -> list[str]:
     """The paper's fusion code (reranking/combine.fuse) over Solr's BM25 pool `ir`."""
     op = {}
     for did in ir:
-        val = 1.0
-        for a, s in constraints:
-            val *= (max(grid[did][f"{a}||{p}"] for p in POLS) if s is None else grid[did][f"{a}||{s}"])
-        op[did] = val
-    return [d for d, _ in rank(fuse(ir, op, lam=lam, agg="product"))]
+        per = [max(grid[did][f"{a}||{p}"] for p in POLS) if s is None else grid[did][f"{a}||{s}"]
+               for a, s in constraints]
+        op[did] = aggregate(per, agg)  # type: ignore[arg-type]
+    return [d for d, _ in rank(fuse(ir, op, lam=lam, agg=agg))]  # type: ignore[arg-type]
 
 
 # ---------------------------------------------------------------- evaluate
-def run_split(solr: Solr, split: str, lexicon: AspectLexicon, lams: list[float]) -> dict:
+def run_split(solr: Solr, split: str, lexicon: AspectLexicon,
+              configs: list[tuple[str, str, float]]) -> dict:
+    """BM25 pools are fetched once per query; each (scorer, agg, lambda) re-ranks them."""
     queries = load_jsonl(data_dir(split) / "queries.jsonl")
-    grid = load_grid(split)
-    out: dict[str, dict[str, list[str]]] = {"and": {}, "or": {}}
-    for lam in lams:
-        out[f"opinion@{lam}"] = {}
+    grids = {sc: load_grid(split, sc) for sc in {c[0] for c in configs}}
+    out: dict = {"and": {}, "or": {}}
+    for cfg in configs:
+        out[cfg] = {}
     failures = []
     for q in queries:
         qid, text = q["query_id"], q["text"]
@@ -225,8 +247,8 @@ def run_split(solr: Solr, split: str, lexicon: AspectLexicon, lams: list[float])
         cons = parse(text, lexicon)
         if cons is None:
             failures.append(qid)
-        for lam in lams:
-            out[f"opinion@{lam}"][qid] = bm25 if cons is None else client_rerank(ir, cons, lam, grid)
+        for sc, agg, lam in configs:
+            out[(sc, agg, lam)][qid] = bm25 if cons is None else client_rerank(ir, cons, lam, grids[sc], agg)
     return {"runs": out, "parse_failures": failures, "queries": queries}
 
 
@@ -241,54 +263,72 @@ def macro(per_query: dict[str, dict[str, float]], metric: str) -> float:
 
 def cmd_evaluate(solr: Solr, args) -> None:
     lexicon = AspectLexicon.load("restaurant")
-    out_dir = ROOT / "results" / "raw_metrics" / "runs" / "solr"
-    out_dir.mkdir(parents=True, exist_ok=True)
+    EVAL_V2.parent.mkdir(parents=True, exist_ok=True)
     version = Solr(solr.base.rsplit("/", 1)[0]).get("/admin/info/system", [])["lucene"]["solr-spec-version"]
 
-    dev = run_split(solr, "dev", lexicon, LAMBDA_GRID)
+    grid_cfgs = [(sc, agg, lam) for sc in SCORERS for agg in AGGS for lam in LAMBDA_GRID]
+    dev = run_split(solr, "dev", lexicon, grid_cfgs)
     dev_qrels = load_qrels("dev")
-    curve = {lam: macro(score_runs(dev["runs"][f"opinion@{lam}"], dev_qrels), "ndcg@10") for lam in LAMBDA_GRID}
-    best = max(LAMBDA_GRID, key=lambda lam: (curve[lam], -lam))
-    print("dev nDCG@10 by lambda:", curve, "-> chosen", best)
+    dev_ndcg = {c: macro(score_runs(dev["runs"][c], dev_qrels), "ndcg@10") for c in grid_cfgs}
+    chosen = {}
+    for sc in SCORERS:
+        # dev-best; ties keep the first in AGGS order and the smaller lambda
+        best = max((c for c in grid_cfgs if c[0] == sc), key=lambda c: dev_ndcg[c])
+        chosen[sc] = best
+        print(f"{sc}: dev-best agg={best[1]} lambda={best[2]} (dev nDCG@10 {dev_ndcg[best]})")
 
-    test = run_split(solr, "test", lexicon, [best])
+    test = run_split(solr, "test", lexicon, list(chosen.values()))
     qrels = load_qrels("test")
     q2n = {q["query_id"]: q["need_id"] for q in test["queries"]}
-    per = {"and": score_runs(test["runs"]["and"], qrels), "or": score_runs(test["runs"]["or"], qrels),
-           "opinion": score_runs(test["runs"][f"opinion@{best}"], qrels)}
+    per = {"and": score_runs(test["runs"]["and"], qrels), "or": score_runs(test["runs"]["or"], qrels)}
+    for sc, cfg in chosen.items():
+        per[f"opinion_{sc}"] = score_runs(test["runs"][cfg], qrels)
     summary = {m: {"ndcg@10": macro(per[m], "ndcg@10"), "recall@100": macro(per[m], "recall@100")} for m in per}
     summary["and"]["queries_with_no_result"] = sum(1 for r in test["runs"]["and"].values() if not r)
-    boot = paired_bootstrap_needs(per["opinion"], per["or"], q2n, "ndcg@10")
+    boots = {f"opinion_{sc}_minus_bm25": paired_bootstrap_needs(per[f"opinion_{sc}"], per["or"], q2n, "ndcg@10")
+             for sc in SCORERS}
+    boots["opinion_ft_minus_opinion_zs"] = paired_bootstrap_needs(per["opinion_ft"], per["opinion_zs"], q2n, "ndcg@10")
 
     # agreement of the native Solr rerank (rq) with the paper's fusion code
-    same = 0
-    for q in test["queries"]:
-        cons = parse(q["text"], lexicon)
-        if cons is None:
-            same += 1
-            continue
-        native = [d["id"] for d in solr.get("/select", rerank_params(q["text"], "test", 10, cons, best))["response"]["docs"]]
-        same += native == test["runs"][f"opinion@{best}"][q["query_id"]][:10]
+    agree = {}
+    for sc, (_, agg, lam) in chosen.items():
+        same = 0
+        for q in test["queries"]:
+            cons = parse(q["text"], lexicon)
+            if cons is None:
+                same += 1
+                continue
+            native = [d["id"] for d in solr.get("/select", rerank_params(q["text"], "test", 10, cons, lam, sc, agg))
+                      ["response"]["docs"]]
+            same += native == test["runs"][chosen[sc]][q["query_id"]][:10]
+        agree[sc] = f"{same}/{len(test['queries'])}"
 
-    record = {"solr_version": version, "pool": POOL, "aggregator": "product", "lambda": best,
-              "dev_ndcg10_by_lambda": curve, "test": summary,
-              "opinion_minus_bm25_bootstrap": boot,
+    record = {"solr_version": version, "pool": POOL, "normalization": "minmax (reRankScale/reRankMainScale 0-1)",
+              "scorers": {sc: {"label": SCORERS[sc]["label"], "aggregation": cfg[1], "lambda": cfg[2],
+                               "dev_ndcg@10": dev_ndcg[cfg],
+                               "dev_ndcg10_by_agg_lambda": {f"{agg}@{lam}": dev_ndcg[(sc, agg, lam)]
+                                                            for agg in AGGS for lam in LAMBDA_GRID},
+                               "native_rq_matches_fusion_top10": agree[sc]}
+                          for sc, cfg in chosen.items()},
+              "test": summary, "bootstrap": boots,
               "parse_failures_test": len(test["parse_failures"]),
-              "native_rq_matches_fusion_top10": f"{same}/{len(test['queries'])}",
               "per_query": per}
-    (out_dir / "solr_eval_test.json").write_text(json.dumps(record, indent=1), encoding="utf-8")
+    EVAL_V2.write_text(json.dumps(record, indent=1), encoding="utf-8")
     print(json.dumps({k: v for k, v in record.items() if k != "per_query"}, indent=1))
 
 
 # ---------------------------------------------------------------- search + serve
-def search_all(solr: Solr, text: str, split: str, k: int, lam: float, lexicon: AspectLexicon,
-               gold: dict[str, set[tuple[str, str]]]) -> dict:
+def search_all(solr: Solr, text: str, split: str, k: int, config: dict[str, tuple[str, float]],
+               lexicon: AspectLexicon, gold: dict[str, set[tuple[str, str]]]) -> dict:
+    """config: scorer -> (aggregation, lambda)."""
     cons = parse(text, lexicon)
     modes = {"and": keyword_params(text, split, k, "AND"), "or": keyword_params(text, split, k, "OR")}
-    modes["opinion"] = rerank_params(text, split, k, cons, lam) if cons else modes["or"]
+    for sc, (agg, lam) in config.items():
+        modes[f"opinion_{sc}"] = rerank_params(text, split, k, cons, lam, sc, agg) if cons else modes["or"]
     result = {"query": text, "constraints": [[a, s] for a, s in cons] if cons else None,
               "n_relevant": sum(satisfies(g, cons) for g in gold.values()) if cons else None,
-              "lambda": lam, "modes": {}}
+              "config": {sc: {"aggregation": a, "lambda": l} for sc, (a, l) in config.items()},
+              "modes": {}}
     for name, params in modes.items():
         data = solr.get("/select", params)
         docs = data["response"]["docs"]
@@ -303,7 +343,7 @@ def search_all(solr: Solr, text: str, split: str, k: int, lam: float, lexicon: A
 
 
 def cmd_search(solr: Solr, args) -> None:
-    res = search_all(solr, args.query, args.split, args.k, args.lam, AspectLexicon.load("restaurant"),
+    res = search_all(solr, args.query, args.split, args.k, args.config, AspectLexicon.load("restaurant"),
                      load_gold(args.split))
     print("constraints:", res["constraints"], "| relevant in collection:", res["n_relevant"])
     for name, m in res["modes"].items():
@@ -339,7 +379,7 @@ def cmd_serve(solr: Solr, args) -> None:
                 if not text or split not in gold:
                     return self._send(400, b'{"error":"missing q or bad split"}', "application/json")
                 try:
-                    res = search_all(solr, text, split, 10, args.lam, lexicon, gold[split])
+                    res = search_all(solr, text, split, 10, args.config, lexicon, gold[split])
                     return self._send(200, json.dumps(res).encode("utf-8"), "application/json")
                 except RuntimeError as e:
                     return self._send(502, json.dumps({"error": html.escape(str(e))}).encode("utf-8"),
@@ -350,16 +390,20 @@ def cmd_serve(solr: Solr, args) -> None:
             pass
 
     server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
-    print(f"demo at http://127.0.0.1:{args.port}  (Solr: {solr.base}, lambda={args.lam})")
+    print(f"demo at http://127.0.0.1:{args.port}  (Solr: {solr.base}, config={args.config})")
     server.serve_forever()
 
 
-def default_lambda() -> float:
-    """The dev-chosen lambda from `evaluate`, else the paper's BM25-pool value (0.8)."""
-    path = ROOT / "results" / "raw_metrics" / "runs" / "solr" / "solr_eval_test.json"
-    if path.exists():
-        return float(json.loads(path.read_text(encoding="utf-8"))["lambda"])
-    return 0.8
+def default_config(lam: float | None = None) -> dict[str, tuple[str, float]]:
+    """Per scorer (aggregation, lambda) chosen on dev by `evaluate`; before any
+    evaluation, the BM25-pool dev choices of scripts/eval_nli_ft.py (both lambda 1)."""
+    cfg = {"zs": ("product", 1.0), "ft": ("mean", 1.0)}
+    if EVAL_V2.exists():
+        rec = json.loads(EVAL_V2.read_text(encoding="utf-8"))["scorers"]
+        cfg = {sc: (v["aggregation"], float(v["lambda"])) for sc, v in rec.items()}
+    if lam is not None:  # --lam overrides lambda for both scorers
+        cfg = {sc: (agg, lam) for sc, (agg, _) in cfg.items()}
+    return cfg
 
 
 def main() -> None:
@@ -372,13 +416,14 @@ def main() -> None:
     sub.add_parser("setup")
     p = sub.add_parser("index"); p.add_argument("--splits", nargs="+", default=["dev", "test"])
     p = sub.add_parser("search"); p.add_argument("query"); p.add_argument("--split", default="test")
-    p.add_argument("--k", type=int, default=10); p.add_argument("--lam", type=float, default=None)
+    p.add_argument("--k", type=int, default=10)
+    p.add_argument("--lam", type=float, default=None, help="override the dev-chosen lambda")
     sub.add_parser("evaluate")
     p = sub.add_parser("serve"); p.add_argument("--port", type=int, default=8000)
-    p.add_argument("--lam", type=float, default=None)
+    p.add_argument("--lam", type=float, default=None, help="override the dev-chosen lambda")
     args = ap.parse_args()
-    if getattr(args, "lam", 0) is None:
-        args.lam = default_lambda()
+    if args.cmd in ("search", "serve"):
+        args.config = default_config(args.lam)
     solr = Solr(args.solr)
     try:
         {"setup": cmd_setup, "index": cmd_index, "search": cmd_search,

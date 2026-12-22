@@ -20,7 +20,8 @@
   .examples button { background:var(--tint); color:var(--navy); padding:5px 11px; font-size:13px; }
   #parsed { margin:12px 0 14px; font-size:15px; }
   #parsed b { color:var(--navy); }
-  .cols { display:grid; grid-template-columns:repeat(3, 1fr); gap:16px; }
+  .cols { display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; }
+  @media (max-width: 1250px) { .cols { grid-template-columns:repeat(2, 1fr); } }
   .col { background:#fff; border:1px solid var(--line); border-radius:8px; padding:12px 14px; min-width:0; }
   .col h2 { margin:0; font-size:16px; color:var(--navy); }
   .col .sub { color:var(--quiet); font-size:12.5px; margin:2px 0 8px; }
@@ -57,14 +58,15 @@
   <div class="cols" id="cols"></div>
 </main>
 <script>
-const EXAMPLES = ["Great food but poor service.", "The food was great but the service was terrible.",
-                  "great food but rude staff", "The waiter was rude.",
+const EXAMPLES = ["Great food but poor service.", "The waiter was rude.", "bad service",
+                  "The food was great but the service was terrible.", "great food but rude staff",
                   "Find reviews with negative opinions about price.", "great atmosphere but bad food",
                   "Reviews with opinions about drinks."];
 const MODES = [
-  ["and", "Solr keyword AND", "edismax, mm=100%: every query word must appear"],
-  ["or", "Solr BM25", "edismax, q.op=OR: standard ranked keyword search"],
-  ["opinion", "Solr BM25 + opinion re-rank", "rq={!rerank}: top 100 re-scored by NLI fields"],
+  ["and", "Keyword AND", "edismax, mm=100%: every query word must appear"],
+  ["or", "BM25", "edismax, q.op=OR: standard ranked keyword search"],
+  ["opinion_zs", "BM25 + original NLI", "rq={!rerank}: top 100 re-scored by the nli_* fields"],
+  ["opinion_ft", "BM25 + fine-tuned NLI", "rq={!rerank}: top 100 re-scored by the nlift_* fields"],
 ];
 const SENT = {"+": "positive", "−": "negative", "~": "neutral"};
 const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -84,7 +86,7 @@ function render(r) {
   document.getElementById("parsed").innerHTML = cons
     ? `Parsed constraints: <b>${cons.map(([a, s]) => s ? `${a} ${s}` : `${a} (any)`).join("  AND  ")}</b>
        · ${r.n_relevant} relevant sentences in the collection`
-    : `<span class="err">The parser found no aspect in this query, so the opinion column falls back to BM25.</span>`;
+    : `<span class="err">The parser found no aspect in this query, so the opinion columns fall back to BM25.</span>`;
   document.getElementById("cols").innerHTML = MODES.map(([key, title, sub]) => {
     const m = r.modes[key];
     const hits = m.docs.filter(d => d.relevant).length;
@@ -94,7 +96,7 @@ function render(r) {
       return `<li><div class="doc">${mark}${esc(d.text)}</div>
               <div class="chips">${d.gold.map(g => chip(g, cons)).join("")}</div></li>`;
     }).join("") : "";
-    return `<div class="col ${key === "opinion" ? "best" : ""}">
+    return `<div class="col ${key === "opinion_ft" ? "best" : ""}">
       <h2>${title}</h2><div class="sub">${sub}</div>
       <div class="hits">${cons ? `<b>${hits}</b> / ${m.docs.length} relevant in top 10` : ""}
         · ${m.num_found} matching sentences</div>
@@ -121,7 +123,8 @@ for (const e of EXAMPLES) {
   document.getElementById("ex").appendChild(b);
 }
 document.getElementById("f").onsubmit = ev => { ev.preventDefault(); search(document.getElementById("q").value); };
-search(document.getElementById("q").value);
+// a query in the link (e.g. /?q=The%20waiter%20was%20rude.) runs on load
+search(new URLSearchParams(location.search).get("q") || document.getElementById("q").value);
 </script>
 </body>
 </html>
