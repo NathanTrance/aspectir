@@ -435,19 +435,20 @@ text(s, 0.6, 6.65, 12.3, 0.4, "src/aspectir/benchmark/parser.py · lexicon: src/
      size=12, color=QUIET)
 
 # =============== 7. Main result ===============
-s = new_slide("Opinion reranking carries the gain: 0.167 → 0.310 → 0.462",
+s = new_slide("Opinion reranking carries the gain: 0.167 → 0.310 → 0.495",
     "This is the MAMS test leaderboard; every number is one test run of a configuration chosen on dev. "
     "The blue bars use the off-the-shelf NLI reranker: hybrid plus NLI reaches 0.299, and T2R, our fine-tuned retriever plus NLI, 0.310, "
     "86% above BM25. T2R beats the frozen 4B embedding model by 0.042, but only on constraint combinations seen in dev. "
-    "The green bar is new since the progress report: the same small NLI model, fine-tuned on the training labels, lifts the hybrid pipeline to 0.462. "
+    "The green bars are new since the progress report: the same small NLI model, fine-tuned on the training labels, lifts the hybrid pipeline to 0.462 "
+    "and the pipeline on our fine-tuned retriever to 0.495, the best result. "
     "The next two slides explain it. Red: the generic 4B reranker makes its own pool worse, and so do typed negatives. "
     "[Sources: paper Table 2; results/raw_metrics/runs*/]")
 drop_body(s)
 cats = ["T2 typed negatives", "Qwen3-Reranker-4B on hybrid", "BM25", "MiniLM dense", "Qwen3-Emb-0.6B frozen",
         "T1 topical negatives", "Hybrid BM25 + Qwen3 (RRF)", "Qwen3-Emb-4B frozen", "O3: hybrid + NLI rerank",
-        "T2R: T1 + NLI rerank", "Hybrid + fine-tuned NLI"]
-vals = [0.1572, 0.1580, 0.1670, 0.2117, 0.2215, 0.2377, 0.2516, 0.2685, 0.2986, 0.3102, 0.4615]
-cols_ = [RED, RED, GREY, GREY, GREY, GREY, GREY, DARK, NAVY, NAVY, FT]
+        "T2R: T1 + NLI rerank", "Hybrid + fine-tuned NLI", "T1 + fine-tuned NLI"]
+vals = [0.1572, 0.1580, 0.1670, 0.2117, 0.2215, 0.2377, 0.2516, 0.2685, 0.2986, 0.3102, 0.4615, 0.4955]
+cols_ = [RED, RED, GREY, GREY, GREY, GREY, GREY, DARK, NAVY, NAVY, FT, FT]
 cd = CategoryChartData(); cd.categories = cats; cd.add_series("Test nDCG@10", vals)
 gf = s.shapes.add_chart(XL_CHART_TYPE.BAR_CLUSTERED, Inches(0.5), Inches(1.15), Inches(8.4), Inches(5.6), cd)
 ch = gf.chart; style_chart(ch, 12)
@@ -465,12 +466,12 @@ text(s, 9.2, 1.2, 3.7, 0.8, "+86%", size=40, bold=True, color=NAVY)
 text(s, 9.2, 1.95, 3.7, 0.7, "T2R over BM25 with the off-the-shelf NLI (0.310 vs 0.167)", size=14)
 text(s, 9.2, 2.7, 3.7, 0.8, "+0.042", size=40, bold=True, color=NAVY)
 text(s, 9.2, 3.45, 3.7, 0.7, "T2R vs frozen 4B, CI [0.004, 0.077]; seen signatures only", size=14)
-text(s, 9.2, 4.2, 3.7, 0.8, "0.462", size=40, bold=True, color=FT)
-text(s, 9.2, 4.95, 3.7, 0.7, "NLI fine-tuned on train labels (+0.163 on the same pool)", size=14)
+text(s, 9.2, 4.2, 3.7, 0.8, "0.495", size=40, bold=True, color=FT)
+text(s, 9.2, 4.95, 3.7, 0.7, "T1 + NLI fine-tuned on train labels (+0.185 over T2R)", size=14)
 text(s, 9.2, 5.75, 3.7, 0.9, "A generic 4B reranker scores below its own pool: “relevant-ish” is not “constraint-satisfying”", size=13, color=RED)
 
 # =============== 7b. Fine-tuning the NLI reranker ===============
-s = new_slide("Fine-tuning the NLI reranker: 0.299 → 0.462 nDCG@10",
+s = new_slide("Fine-tuning the NLI reranker: 0.310 → 0.495 nDCG@10",
     "The lecturer asked whether we trained the NLI model or changed the reranker. In the progress report the NLI model was used off the shelf. "
     "Since then we fine-tuned it, and only it: the formula and the parser are unchanged. "
     "The training data comes from the gold labels of the training split. Take this training sentence, labelled food positive and staff negative. "
@@ -479,10 +480,12 @@ s = new_slide("Fine-tuning the NLI reranker: 0.299 → 0.462 nDCG@10",
     "prove the opinion is absent. That gives 99,260 pairs from 3,149 sentences. One epoch of training; 93.6% accuracy on held-out pairs. "
     "No dev or test label is used. "
     "Result on the right: on the hybrid pool, 0.299 becomes 0.462, plus 0.163 with a confidence interval from 0.115 to 0.214. "
-    "Because that configuration was not chosen on an archived dev sweep, we re-ran the full protocol on the BM25 pool with every choice on dev: "
-    "0.286 becomes 0.414. And unlike the off-the-shelf model, the gain holds on the 21 needs never seen in dev. "
+    "On our fine-tuned retriever T1, 0.310 becomes 0.495. T1 finds more of the relevant sentences in its top 100, 72 against 67 percent, so the reranker "
+    "has more to work with. If asked which one we would pick: every setting was chosen on dev, but dev puts the two pools about equal, hybrid 0.475 and T1 0.470, "
+    "so T1 being better is something we see on test. "
+    "On BM25, 0.286 becomes 0.414. And unlike the off-the-shelf model, the gain holds on the 21 needs never seen in dev. "
     "Caveat: the model now learns from the same kind of labels that define relevance, on different sentences, so this is in-domain supervision. "
-    "[Sources: D-027; scripts/eval_nli_ft.py; paper Section 6.3]")
+    "[Sources: D-027, D-030; scripts/eval_nli_ft.py, scripts/eval_ft_pools.py; paper Section 6.3]")
 drop_body(s)
 text(s, 0.6, 1.2, 6.4, 0.4, "Training pairs from gold labels (train split only)", size=15, bold=True, color=NAVY)
 box(s, 0.6, 1.65, 6.4, 0.95, fill=TINT, line=None)
@@ -500,9 +503,9 @@ for tag, body_t, fill, c in pairs:
 text(s, 0.6, 5.45, 6.4, 1.3, [
     "**99,260 pairs** from 3,149 sentences · 1 epoch · held-out accuracy 0.936",
     "Same 0.14B model, formula and parser; no dev or test label used"], size=14)
-cd = CategoryChartData(); cd.categories = ["BM25 pool (all choices on dev)", "Hybrid pool"]
-cd.add_series("Off-the-shelf NLI", [0.2855, 0.2986])
-cd.add_series("Fine-tuned NLI", [0.4144, 0.4615])
+cd = CategoryChartData(); cd.categories = ["BM25 pool", "Hybrid pool", "T1 pool"]
+cd.add_series("Off-the-shelf NLI", [0.2855, 0.2986, 0.3102])
+cd.add_series("Fine-tuned NLI", [0.4144, 0.4615, 0.4955])
 gf = s.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(7.3), Inches(1.15), Inches(5.6), Inches(3.75), cd)
 ch = gf.chart; style_chart(ch, 12)
 ch.has_legend = True; ch.legend.include_in_layout = False
@@ -514,10 +517,10 @@ ch.plots[0].gap_width = 70; ch.plots[0].overlap = 0
 for ser, c in zip(ch.plots[0].series, [NAVY, FT]):
     ser.format.fill.solid(); ser.format.fill.fore_color.rgb = c
 data_labels(ch.plots[0], 12)
-text(s, 7.4, 4.95, 5.5, 0.4, "Test nDCG@10, 99 needs / 198 queries", size=12, color=QUIET)
-text(s, 7.4, 5.35, 2.4, 0.8, "+0.163", size=34, bold=True, color=FT)
-text(s, 9.8, 5.42, 3.1, 0.8, "hybrid pool, 95% CI [0.115, 0.214]", size=13)
-text(s, 7.4, 6.05, 2.4, 0.8, "+0.146", size=34, bold=True, color=FT)
+text(s, 7.4, 4.95, 5.5, 0.4, "Test nDCG@10, 99 needs / 198 queries; settings chosen on dev", size=12, color=QUIET)
+text(s, 7.4, 5.35, 2.4, 0.8, "+0.185", size=34, bold=True, color=FT)
+text(s, 9.8, 5.42, 3.1, 0.8, "T1 pool, 95% CI [0.139, 0.234]", size=13)
+text(s, 7.4, 6.05, 2.4, 0.8, "+0.198", size=34, bold=True, color=FT)
 text(s, 9.8, 6.12, 3.1, 0.8, "on the 21 needs never seen in dev (CI above 0)", size=13)
 
 # =============== 7c. What fine-tuning changed ===============
@@ -599,48 +602,61 @@ text(s, 7.5, 5.3, 5.4, 1.2, "T2 collapses Recall@100 to 0.51 (frozen model 0.64)
 
 # =============== 9. Diagnostics ===============
 s = new_slide("What nDCG hides: polarity sensitivity",
-    "Thước đo paired-flip: một câu thỏa đúng một trong hai truy vấn đảo cực phải lên top-10 của truy vấn nó thỏa và không lên của truy vấn kia. "
-    "Hybrid mạnh về chủ đề nhưng lại GIẢM độ nhạy cực xuống dưới BM25 (0,028 so với 0,056). T2R tăng gần gấp bốn, lên 0,206. "
-    "O3 là phương pháp duy nhất giảm polarity mismatch@10 xuống dưới BM25. Partial-constraint ~0,23–0,30 ở mọi hệ – lỗi còn lại chung. "
-    "[Nguồn: results/raw_metrics/runs/diagnostics/secondary_metrics_test.json]")
+    "Paired-flip asks: when the query's polarity flips, does the sentence follow? A sentence that fits only one of the two flipped queries must be in "
+    "the top 10 of that one and not of the other. The hybrid is stronger on topic than BM25 but worse here: 0.028 against 0.056. "
+    "The off-the-shelf NLI brings it to 0.206 on T1. The fine-tuned NLI brings it to 0.667, twelve times BM25, and wrong-polarity results in the "
+    "top 10 fall from 0.224 to 0.088. What grows is partial matches: 0.387. With polarity mostly solved, sentences that satisfy only one of the two "
+    "constraints are the main error left. If asked: part of the jump comes from the fusion setting; the off-the-shelf NLI with the same setting "
+    "reaches 0.300 on the hybrid pool, against 0.622 fine-tuned. "
+    "[Sources: scripts/eval_ft_pools.py; paper Table 5]")
 drop_body(s)
-cd = CategoryChartData(); cd.categories = ["BM25", "Hybrid", "T1", "O3", "T2R"]
-cd.add_series("Paired-flip accuracy", [0.056, 0.028, 0.083, 0.106, 0.206])
+cd = CategoryChartData(); cd.categories = ["BM25", "Hybrid", "T1", "O3", "T2R", "Hybrid + FT", "T1 + FT"]
+cd.add_series("Paired-flip accuracy", [0.056, 0.028, 0.083, 0.106, 0.206, 0.622, 0.667])
 gf = s.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(0.5), Inches(1.15), Inches(6.4), Inches(5.0), cd)
 ch = gf.chart; style_chart(ch, 13); ch.has_title = False
-ch.value_axis.maximum_scale = 0.25; ch.value_axis.minimum_scale = 0
+ch.value_axis.maximum_scale = 0.8; ch.value_axis.minimum_scale = 0
 ch.value_axis.tick_labels.number_format = '0.00'; ch.value_axis.tick_labels.number_format_is_linked = False
 ch.plots[0].gap_width = 60
-color_points(ch.plots[0].series[0], [GREY, RED, GREY, NAVY, NAVY])
+color_points(ch.plots[0].series[0], [GREY, RED, GREY, NAVY, NAVY, FT, FT])
 data_labels(ch.plots[0], 13)
-text(s, 0.6, 6.15, 6.3, 0.5, "Paired-flip accuracy (strict), test, 180 document–pair items", size=12, color=QUIET)
+text(s, 0.6, 6.15, 6.3, 0.5, "Paired-flip accuracy (strict), test, 180 document–pair items. FT = fine-tuned NLI", size=12, color=QUIET)
 table(s, 7.3, 1.35, 5.55, [
     ["Method", "Polarity mismatch@10 ↓", "Partial rate@10 ↓"],
     ["BM25", "0.224", "0.227"],
     ["Hybrid B4", "0.259", "0.274"],
     ["T1", "0.270", "0.282"],
-    ["O3", "**0.192**", "0.288"],
-    ["T2R", "0.224", "0.297"]], [1.45, 2.2, 1.9], size=13)
-text(s, 7.3, 4.0, 5.55, 2.4, [
+    ["O3", "0.192", "0.288"],
+    ["T2R", "0.224", "0.297"],
+    ["Hybrid + FT", "**0.087**", "0.356"],
+    ["T1 + FT", "**0.088**", "0.387"]], [1.45, 2.2, 1.9], size=13)
+text(s, 7.3, 4.75, 5.55, 2.0, [
     "Topical strength alone **halves** polarity sensitivity (hybrid 0.028 vs BM25 0.056).",
-    "Opinion reranking nearly **quadruples** it (T2R 0.206).",
-    "Partial-satisfaction distractors stay at ≈0.23–0.30 for every system."], size=15)
+    "The fine-tuned NLI raises it to **0.667**, 12× BM25.",
+    "Partial matches rise to 0.39: the main error left."], size=15)
 
 # =============== 10. Transfer + parser ===============
 s = new_slide("Training is brittle; reranking travels; parsing is the bottleneck",
-    "Bên trái: adapter huấn luyện trên MAMS chuyển miền ÂM – laptop giảm từ 0,317 xuống 0,256, và cả rest16 cùng miền nhà hàng giảm từ 0,426 xuống 0,365. "
-    "NLI rerank không cần huấn luyện nên không bị khớp riêng với MAMS (chưa thử trên ACOS). Bên phải: với 150 câu paraphrase do DeepSeek viết (teacher chỉ thấy ràng buộc, không thấy review), "
-    "parser chỉ khớp chính xác 42%; dùng ràng buộc gold thì O3 tăng từ 0,221 lên 0,264. Parser là nút thắt lớn nhất.")
+    "Left, two other review corpora, with nothing tuned on them. The retriever we trained on MAMS gets worse on both, minus 0.061, even on the other "
+    "restaurant corpus. The off-the-shelf NLI reranker works on both: 0.175 to 0.461 on restaurants and 0.211 to 0.320 on laptops, over BM25. "
+    "Is the fine-tuned NLI just learning MAMS? Its extra gain is: on these corpora it is no better than the off-the-shelf model, 0.409 and 0.319; "
+    "neither difference is significant. So fine-tune per domain, and use the off-the-shelf model on a new one. "
+    "Right: on 150 paraphrases written by an LLM, which saw only the constraints, the parser recovers 42 percent exactly. With gold constraints O3 rises "
+    "from 0.221 to 0.264, so parsing is the next thing to fix. [Sources: paper Table 6; scripts/eval_ft_pools.py; D-016, D-020, D-030]")
 drop_body(s)
-text(s, 0.6, 1.2, 6, 0.4, "Zero-shot transfer of the MAMS T1 adapter (test nDCG@10)", size=14, bold=True, color=NAVY)
+text(s, 0.6, 1.2, 6, 0.4, "Retriever trained on MAMS (test nDCG@10)", size=14, bold=True, color=NAVY)
 table(s, 0.6, 1.7, 5.9, [
     ["Target", "Frozen 0.6B", "+ MAMS adapter", "Δ"],
     ["Laptop-ACOS", "**0.317**", "0.256", "−0.061"],
     ["Restaurant-ACOS", "**0.426**", "0.365", "−0.061"]], [2.0, 1.35, 1.65, 0.9], size=14, tints={1: BAD, 2: BAD})
-text(s, 0.6, 3.15, 5.9, 2.5, [
-    "Negative transfer even inside the restaurant domain.",
-    "4B + T1 LoRA (0.253) also stays below the frozen 4B (0.269).",
-    "The NLI reranker needs no training, so nothing in it is fitted to MAMS (not yet tested on ACOS)."], size=15)
+text(s, 0.6, 3.2, 6, 0.4, "NLI reranking of BM25, tuned on MAMS only (test nDCG@10)", size=14, bold=True, color=NAVY)
+table(s, 0.6, 3.65, 5.9, [
+    ["Target", "BM25", "Off-the-shelf NLI", "Fine-tuned NLI"],
+    ["Laptop-ACOS", "0.211", "**0.320**", "0.319"],
+    ["Restaurant-ACOS", "0.175", "**0.461**", "0.409"]], [1.8, 0.9, 1.7, 1.5], size=14, tints={1: GOOD, 2: GOOD})
+text(s, 0.6, 5.1, 5.9, 1.5, [
+    "Trained retriever: worse on both corpora.",
+    "Off-the-shelf NLI: transfers well.",
+    "Fine-tuned NLI: no extra gain outside MAMS."], size=15)
 text(s, 7.0, 1.2, 6, 0.4, "Teacher-paraphrase track (dev, 150 validated paraphrases)", size=14, bold=True, color=NAVY)
 table(s, 7.0, 1.7, 5.85, [
     ["Track", "nDCG@10"],
@@ -686,7 +702,7 @@ text(s, 0.85, 5.3, 11.8, 1.0, [
 s = new_slide("Honest limits: seen and unseen constraint combinations",
     "Dev and test share 78 of 99 needs, so we score the 21 needs never seen in dev separately, 42 queries with only 1.4 relevant sentences each. "
     "With the off-the-shelf NLI, T2R's lead over the frozen 4B model disappears there: minus 0.001, against plus 0.053 on seen needs. "
-    "The fine-tuned NLI keeps its lead on unseen needs: plus 0.179 over the 4B model, with an interval above zero. Its training pairs are per "
+    "The fine-tuned NLI keeps its lead on unseen needs: plus 0.196 over the 4B model, with an interval above zero. Its training pairs are per "
     "aspect and polarity, so a new combination of known aspect-polarity pairs is not new to it. "
     "Other limits: a template bug in 27 test queries (all main results hold without them); relevance comes from labels, and MAMS itself has some "
     "reversed labels; the fine-tuned model learns from the same kind of labels; 99 needs detect differences of about 0.05. "
@@ -698,18 +714,19 @@ table(s, 0.6, 1.3, 7.2, [
     ["Qwen3-Emb-4B frozen", "0.269", "0.290", "0.190"],
     ["NLI on hybrid", "0.299", "0.319", "0.224"],
     ["T2R", "0.310", "0.343", "0.189"],
-    ["Fine-tuned NLI on hybrid", "**0.462**", "**0.486**", "**0.369**"],
+    ["Fine-tuned NLI on hybrid", "0.462", "0.486", "0.369"],
+    ["Fine-tuned NLI on T1", "**0.495**", "**0.525**", "**0.386**"],
     ["T2R − frozen 4B", "+0.042", "+0.053*", "**−0.001**"],
-    ["Fine-tuned NLI − frozen 4B", "+0.193", "+0.197*", "**+0.179***"]], [2.5, 1.5, 1.6, 1.6], size=14,
-    tints={5: GOOD, 6: BAD, 7: GOOD})
-text(s, 0.6, 4.75, 7.2, 1.0, "* 95% CI excludes 0. Unseen needs have 1.4 relevant sentences per query (seen: 25.0). With the off-the-shelf NLI no unseen difference is significant; with the fine-tuned NLI both are.",
+    ["Fine-tuned on T1 − frozen 4B", "+0.227", "+0.235*", "**+0.196***"]], [2.5, 1.5, 1.6, 1.6], size=14,
+    tints={6: GOOD, 7: BAD, 8: GOOD})
+text(s, 0.6, 5.2, 7.2, 1.0, "* 95% CI excludes 0. Unseen needs have 1.4 relevant sentences per query (seen: 25.0). With the off-the-shelf NLI no unseen difference is significant; with the fine-tuned NLI, its lead over the frozen 4B is.",
      size=13, color=QUIET)
 bullets_list = [
     "Template defect: 27/198 test queries say “praising” for negative or neutral needs; all primary results hold without them",
     "Relevance comes from labels (some MAMS labels are reversed); human audit not yet done",
-    "The fine-tuned NLI learns from the same kind of labels: in-domain, untested on other corpora",
+    "The fine-tuned NLI learns from the same kind of labels; its extra gain disappears on other corpora",
     "Dev/test share 78/99 signatures; 99 needs detect differences of ≈0.05",
-    "rest16 replication is a single seed",
+    "Dev did not predict that T1 beats the hybrid pool (0.470 vs 0.475)",
 ]
 text(s, 8.2, 1.3, 4.7, 0.4, "Other limits", size=15, bold=True, color=NAVY)
 tb = text(s, 8.2, 1.75, 4.7, 4.8, bullets_list, size=15)
@@ -753,14 +770,15 @@ s = new_slide("Takeaways",
     "Three messages. One: checking each constraint explicitly at rerank time matters more than model size. "
     "Two: topical negatives train the retriever better than negatives typed by the violated constraint, at least on MAMS. "
     "Three: training paid off where the constraint logic lives. Fine-tuning the retriever barely helped and transferred badly; "
-    "fine-tuning the small NLI checker added 0.163; fine-tuning a generic reranker made it worse.")
+    "fine-tuning the small NLI checker added 0.16 to 0.19; fine-tuning a generic reranker made it worse. "
+    "The checker's extra gain is specific to MAMS; the off-the-shelf version is the one that travels.")
 drop_body(s)
 cards = [("1", "Right signal beats big model",
-          "0.6B retriever + 0.14B NLI reranker: 0.310 vs frozen 4B 0.269; with the NLI fine-tuned, 0.462 on the hybrid pool."),
+          "0.6B retriever + 0.14B NLI reranker: 0.310 vs frozen 4B 0.269; with the NLI fine-tuned, 0.495."),
          ("2", "Topical beats typed negatives",
           "Typed negatives lose by 0.081 on MAMS (3 seeds, 4B too) and collapse recall; reversed but n.s. on rest16."),
          ("3", "Train the checker, not the retriever",
-          "Retriever fine-tuning: +0.020 and negative transfer. NLI fine-tuning: +0.163. Generic reranker fine-tuning: worse. Parsing (42%) is next.")]
+          "Retriever fine-tuning: +0.020 and negative transfer. NLI fine-tuning: +0.185 on MAMS, no extra gain elsewhere. Generic reranker fine-tuning: worse.")]
 for i, (num, head, body_t) in enumerate(cards):
     x = 0.6 + i * 4.1
     box(s, x, 1.4, 3.8, 4.6, fill=TINT, line=None)
@@ -776,20 +794,20 @@ for i, (num, head, body_t) in enumerate(cards):
 s = new_slide("What we did and what comes next",
     "Done: the benchmark, more than ten systems, the negative-sampling study, transfer and paraphrase tests, the fine-tuned NLI reranker, "
     "the Solr demo and the report, with every number traced to a run file. "
-    "Next: a learned query parser, since parsing is now the weakest step; teaching the NLI model when an aspect is absent; testing the "
-    "fine-tuned NLI on the other review corpora; a human check of the relevance labels; fixing the 'praising' template; and a cross-validated "
+    "Next: a learned query parser, since parsing is now the weakest step; teaching the NLI model when an aspect is absent; training it "
+    "on several domains, because the gain from one domain did not carry over; a human check of the relevance labels; fixing the 'praising' template; and a cross-validated "
     "evaluation with no shared constraint combinations between tuning and test.")
 drop_body(s)
 text(s, 0.6, 1.2, 6, 0.45, "Done", size=20, bold=True, color=NAVY)
 done = ["Audited benchmark (MAMS + 2 ACOS corpora)",
         "10+ systems: BM25, dense, hybrid, generic and NLI rerankers",
         "Negative-sampling study: 3 seeds, ablations, 4B, 4× budget",
-        "NLI reranker fine-tuned on train labels: 0.462",
+        "NLI reranker fine-tuned (0.495) and tested on ACOS",
         "Apache Solr demo with a Solr-backed evaluation",
         "ACL-style report; every number from a run file"]
 remaining = ["Learned query parser (42% on free wording)",
              "Teach the NLI model when an aspect is absent",
-             "Test the fine-tuned NLI on other corpora (ACOS)",
+             "Fine-tune the NLI model on several domains",
              "Human qrel audit (30 min) → Cohen's kappa",
              "Fix the “praising” template and re-run",
              "Signature-disjoint 5-fold CV evaluation"]

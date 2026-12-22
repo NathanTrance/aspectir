@@ -244,8 +244,9 @@ s = new_slide("Results: the opinion check gives the biggest gain",
     "Pipeline nhỏ này vượt mô hình embedding 4B đóng băng (0,269), nhưng lợi thế đó đến từ các loại truy vấn "
     "đã gặp khi tinh chỉnh; trên loại truy vấn mới thì hai bên ngang nhau.")
 cats = ["BM25", "Dense retriever (0.6B)", "Hybrid (BM25 + dense)", "Frozen 4B embedding model",
-        "Hybrid + opinion check", "Fine-tuned 0.6B + opinion check", "Hybrid + fine-tuned opinion check"]
-vals = [0.1670, 0.2215, 0.2516, 0.2685, 0.2986, 0.3102, 0.4615]
+        "Hybrid + opinion check", "Fine-tuned 0.6B + opinion check", "Hybrid + fine-tuned check",
+        "Fine-tuned 0.6B + fine-tuned check"]
+vals = [0.1670, 0.2215, 0.2516, 0.2685, 0.2986, 0.3102, 0.4615, 0.4955]
 cd = CategoryChartData(); cd.categories = cats; cd.add_series("Test nDCG@10", vals)
 gf = s.shapes.add_chart(XL_CHART_TYPE.BAR_CLUSTERED, Inches(0.5), Inches(1.2), Inches(8.2), Inches(5.0), cd)
 ch = gf.chart
@@ -261,7 +262,7 @@ ca = ch.category_axis
 ca.format.line.color.rgb = GREY; ca.tick_labels.font.size = Pt(13); ca.has_major_gridlines = False
 plot = ch.plots[0]
 plot.gap_width = 55
-for i, c in enumerate([GREY, GREY, GREY, DARK, NAVY, NAVY, FT]):
+for i, c in enumerate([GREY, GREY, GREY, DARK, NAVY, NAVY, FT, FT]):
     pt = plot.series[0].points[i]
     pt.format.fill.solid(); pt.format.fill.fore_color.rgb = c; pt.format.line.fill.background()
 plot.has_data_labels = True
@@ -271,10 +272,10 @@ dl.font.size = Pt(13); dl.font.color.rgb = INK; dl.position = XL_LABEL_POSITION.
 text(s, 0.6, 6.25, 8.0, 0.4, "MAMS test set, nDCG@10 (higher is better)", size=13, color=QUIET)
 text(s, 9.1, 1.3, 3.8, 0.9, "+86%", size=44, bold=True, color=NAVY)
 text(s, 9.1, 2.15, 3.8, 0.8, "off-the-shelf check on the fine-tuned retriever, over BM25 (0.310 vs 0.167)", size=15)
-text(s, 9.1, 3.1, 3.8, 0.9, "0.462", size=44, bold=True, color=FT)
-text(s, 9.1, 3.95, 3.8, 1.1, "after fine-tuning the check on the training labels: +0.163, also on new query types*", size=15)
+text(s, 9.1, 3.1, 3.8, 0.9, "0.495", size=44, bold=True, color=FT)
+text(s, 9.1, 3.95, 3.8, 1.1, "after also fine-tuning the check on the training labels: +0.185, also on new query types*", size=15)
 text(s, 9.1, 5.15, 3.8, 1.0, "Both beat a frozen 4B embedding model (0.269) that is 5× larger", size=15)
-text(s, 9.1, 6.05, 3.8, 0.6, "* it learns from the same kind of labels that define relevance", size=12, color=QUIET, italic=True)
+text(s, 9.1, 6.05, 3.8, 0.6, "* same kind of labels that define relevance; no extra gain on two other corpora", size=12, color=QUIET, italic=True)
 
 # =============== 5. Solr demo ===============
 s = new_slide("Live demo on Apache Solr", "")
@@ -304,14 +305,14 @@ s = new_slide("What we learned and what we did next",
 text(s, 0.6, 1.2, 6.2, 0.45, "What we learned", size=20, bold=True, color=NAVY)
 learned = [("1", "Checking each constraint matters more than model size."),
            ("2", "Constraint-typed negatives did not teach the retriever opinions; simple topical negatives trained better."),
-           ("3", "Training the opinion check worked (+0.163); training a generic reranker made it worse.")]
+           ("3", "Training the opinion check worked (+0.185); training a generic reranker made it worse.")]
 yy = 1.8
 for num, body in learned:
     dot(s, 0.6, yy, 0.55, num, NAVY, size=16)
     text(s, 1.35, yy - 0.15, 5.3, 0.85, body, size=16, anchor=MSO_ANCHOR.MIDDLE)
     yy += 1.3
 text(s, 7.2, 1.2, 5.6, 0.45, "Since the progress update", size=20, bold=True, color=NAVY)
-done_ = ["Fine-tuned the NLI check: 0.299 → 0.462", "Apache Solr demo with a Solr-backed evaluation"]
+done_ = ["Fine-tuned the NLI check: 0.310 → 0.495", "Apache Solr demo with a Solr-backed evaluation"]
 yy = 1.8
 for item in done_:
     dot(s, 7.2, yy + 0.065, 0.42, "✓", GREEN, size=13)
@@ -319,7 +320,7 @@ for item in done_:
     yy += 0.8
 text(s, 7.2, 3.55, 5.6, 0.45, "Next steps", size=20, bold=True, color=NAVY)
 nxt = ["A learned query parser (42% exact on free wording)",
-       "Teach the check when an aspect is absent; test on other corpora",
+       "Teach the check when an aspect is absent; train it on more domains",
        "Human check of the relevance labels"]
 yy = 4.15
 for item in nxt:

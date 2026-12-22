@@ -12,5 +12,11 @@
 
 ## Open
 - Visual check of both decks in PowerPoint (needs more free memory).
+- Human qrel audit (kappa): the only planned number still missing.
 - Push: GitHub login expired (`gh auth login -h github.com`).
 - ~~Solr demo: index the fine-tuned scores~~ done (D-029): test AND 0.000, BM25 0.141, original NLI 0.301, fine-tuned NLI 0.423.
+
+## Later the same day: remaining numbers (D-030)
+- Pulled run files, ACOS grids and the diagnostics definition from the experiment working copy; recomputed everything with the new `scripts/eval_ft_pools.py`.
+- New best 0.4955 (T1 retriever + fine-tuned NLI); full dev sweeps confirm both settings; paired flip reproduces; ACOS transfer measured for both scorers.
+- Paper, `docs/report.md`, README, STATUS, both decks, script and outline updated.

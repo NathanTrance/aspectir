@@ -30,22 +30,23 @@
     T2R & NLI on T1, seed 42 ($\lambda{=}0.4$) & .310 & .390 & .197 & \best{.718} & .231 \\
     \midrule
     \multicolumn{7}{@{}l}{\textit{NLI scorer fine-tuned on the training labels (added after the primary analysis)}} \\
-    O3-FT & NLI-FT on B1 (all choices on dev, $\lambda{=}1$) & \second{.414} & \second{.513} & \second{.218} & .576 & \second{.306} \\
+    O3-FT & NLI-FT on B1 (all choices on dev, $\lambda{=}1$) & .414 & .513 & .218 & .576 & .306 \\
+    O3-FT & NLI-FT on B4 (raw fusion, $\lambda{=}0.5$) & \second{.462} & \second{.533} & \second{.259} & .668 & \second{.342} \\
     \rowcolor{oursbg}
-    O3-FT & NLI-FT on B4 (raw fusion, $\lambda{=}0.5$) & \best{.462} & \best{.533} & \best{.259} & .668 & \best{.342} \\
+    T2R-FT & NLI-FT on T1, seed 42 (raw fusion, $\lambda{=}0.8$) & \best{.495} & \best{.563} & \best{.280} & \best{.718} & \best{.385} \\
     \bottomrule
   \end{tabular}
-  \caption{MAMS-ACSA test results (99 needs, 198 queries). Each row is a single test pass of a configuration frozen on dev, except the hybrid O3-FT run, whose fixed configuration is checked on dev in Section~\ref{sec:res-ft}. Best in bold, second underlined. Rerankers reorder the top 100 of their pool, so their R@100 equals the pool's. Differences with confidence intervals are in Figure~\ref{fig:forest} and Table~\ref{tab:sig}.}
+  \caption{MAMS-ACSA test results (99 needs, 198 queries). Each row is a single test pass of a configuration frozen on dev. Best in bold, second underlined. Rerankers reorder the top 100 of their pool, so their R@100 equals the pool's. Differences with confidence intervals are in Figure~\ref{fig:forest} and Table~\ref{tab:sig}.}
   \label{tab:main}
 \end{table*}
 
 \subsection{Main results}
 \label{sec:res-main}
 
-Table~\ref{tab:main} gives the full comparison. Dense retrieval improves on BM25, and fusing the two in the hybrid (B4, 0.252) is better than either alone. Scale helps the frozen retriever: Qwen3-Embedding-4B reaches 0.269, the best first stage. On nDCG@10, every run with the NLI reranker scores above every run without it, although NLI on the 0.6B dense pool clears the frozen 4B retriever by only 0.004. Among the systems of the primary analysis, T2R is best on nDCG@10, MRR@10, P@10 and MAP@100 (its Recall@100 is that of its T1 pool), at 0.310 nDCG@10, an 86\% relative gain over BM25. Its retriever has 0.6B parameters and its reranker 0.14B, against 4B for the strongest frozen retriever, and its margin over that retriever is significant after correction ($+0.042$, 95\% CI $[0.004, 0.077]$, Holm-adjusted $p{=}0.033$; Table~\ref{tab:sig}). Section~\ref{sec:res-unseen} shows that this margin comes from constraint signatures seen in dev. NLI reranking of the untrained hybrid pool reaches 0.299, which is $+0.030$ over the frozen 4B model but with a confidence interval that includes zero ($[-0.002, 0.065]$). Fine-tuning the NLI scorer on the training labels moves the best result to 0.462 on the same hybrid pool, $+0.163$ over the zero-shot scorer (Section~\ref{sec:res-ft}).
+Table~\ref{tab:main} gives the full comparison. Dense retrieval improves on BM25, and fusing the two in the hybrid (B4, 0.252) is better than either alone. Scale helps the frozen retriever: Qwen3-Embedding-4B reaches 0.269, the best first stage. On nDCG@10, every run with the NLI reranker scores above every run without it, although NLI on the 0.6B dense pool clears the frozen 4B retriever by only 0.004. Among the systems of the primary analysis, T2R is best on nDCG@10, MRR@10, P@10 and MAP@100 (its Recall@100 is that of its T1 pool), at 0.310 nDCG@10, an 86\% relative gain over BM25. Its retriever has 0.6B parameters and its reranker 0.14B, against 4B for the strongest frozen retriever, and its margin over that retriever is significant after correction ($+0.042$, 95\% CI $[0.004, 0.077]$, Holm-adjusted $p{=}0.033$; Table~\ref{tab:sig}). Section~\ref{sec:res-unseen} shows that this margin comes from constraint signatures seen in dev. NLI reranking of the untrained hybrid pool reaches 0.299, which is $+0.030$ over the frozen 4B model but with a confidence interval that includes zero ($[-0.002, 0.065]$). Fine-tuning the NLI scorer on the training labels lifts the hybrid pool to 0.462 and the T1 pool to 0.495, the best result, $+0.163$ and $+0.185$ over the zero-shot scorer on the same pools (Section~\ref{sec:res-ft}).
 
 \paragraph{Robustness to the template defect.}
-Excluding the 27 test queries whose wording contradicts their labels (Section~\ref{sec:task}) raises every system's score but changes no conclusion (Appendix~\ref{app:sig}, Table~\ref{tab:clean}). On the remaining 171 queries, NLI reranking still improves the hybrid pool ($+0.050$, CI $[0.011, 0.090]$), and T2R still beats T1 ($+0.071$) and the frozen 4B retriever ($+0.040$, CI $[0.002, 0.080]$). T1 still beats T2 ($+0.082$), and the generic 4B reranker still degrades its pool ($-0.096$). The fine-tuned scorer's gain over the zero-shot one is $+0.178$ (CI $[0.128, 0.227]$).
+Excluding the 27 test queries whose wording contradicts their labels (Section~\ref{sec:task}) raises every system's score but changes no conclusion (Appendix~\ref{app:sig}, Table~\ref{tab:clean}). On the remaining 171 queries, NLI reranking still improves the hybrid pool ($+0.050$, CI $[0.011, 0.090]$), and T2R still beats T1 ($+0.071$) and the frozen 4B retriever ($+0.040$, CI $[0.002, 0.080]$). T1 still beats T2 ($+0.082$), and the generic 4B reranker still degrades its pool ($-0.096$). The fine-tuned scorer's gain over the zero-shot one is $+0.178$ on the hybrid pool (CI $[0.128, 0.227]$) and $+0.204$ on the T1 pool (CI $[0.156, 0.256]$).
 
 \subsection{NLI reranking helps every pool; generic reranking hurts}
 \label{sec:res-rerank}
@@ -73,6 +74,7 @@ Figure~\ref{fig:forest}a isolates the reranker by comparing each reranked run wi
     \midrule
     BM25, dev-selected & .286 & .414 & $+.129$ \\
     Hybrid B4 & .299 & .462 & $+.163$ \\
+    T1 (seed 42) & .310 & .495 & $+.185$ \\
     \midrule
     \multicolumn{4}{@{}l}{\textit{(b) What changed (test)}} \\
     & Zero-shot & Fine-tuned & \\
@@ -90,14 +92,17 @@ Figure~\ref{fig:forest}a isolates the reranker by comparing each reranked run wi
     LoRA, pairwise loss & \multicolumn{3}{l}{.137} \\
     \bottomrule
   \end{tabular}
-  \caption{Fine-tuning on the training split. (a) Paired differences over 99 needs; both 95\% intervals exclude zero (Section~\ref{sec:res-ft}, Table~\ref{tab:sig}). (b) Pair recall and precision at threshold 0.5. $^{\dagger}$Share of (sentence, aspect) cells without a gold label where some polarity scores at least 0.5. BM25 alone has mismatch .224 and partial .227. (c) Dev nDCG@10; these rerankers were not run on test.}
+  \caption{Fine-tuning on the training split. (a) Paired differences over 99 needs; all three 95\% intervals exclude zero (Section~\ref{sec:res-ft}, Table~\ref{tab:sig}). (b) Pair recall and precision at threshold 0.5. $^{\dagger}$Share of (sentence, aspect) cells without a gold label where some polarity scores at least 0.5. BM25 alone has mismatch .224 and partial .227. (c) Dev nDCG@10; these rerankers were not run on test.}
   \label{tab:ft}
 \end{table}
 
-Can training repair either reranker? We fine-tune both on the training split (Table~\ref{tab:ft}). The NLI scorer gains far more from training than any retriever did. On the hybrid pool it reaches 0.462 nDCG@10: $+0.163$ over the zero-shot scorer (CI $[0.115, 0.214]$, Holm-adjusted $p{<}0.001$; 61 needs won, 14 lost) and $+0.193$ over the frozen 4B retriever (CI $[0.140, 0.251]$). Because that run's configuration was not chosen on an archived dev sweep, we repeat the protocol where it can be reproduced end to end. On the BM25 pool, with normalization, aggregator and $\lambda$ all chosen on dev, the fine-tuned scorer reaches 0.414 against 0.286 for the zero-shot scorer under the same protocol ($+0.129$, CI $[0.076, 0.183]$). On the hybrid \emph{dev} pool, ranking by the opinion score alone gives 0.460 against 0.266. For both scorers dev prefers $\lambda{=}1$ (Appendix~\ref{app:lambda}): the gain comes from the scores, not from the fusion.
+Can training repair either reranker? We fine-tune both on the training split (Table~\ref{tab:ft}). The NLI scorer gains far more from training than any retriever did. On the hybrid pool it reaches 0.462 nDCG@10: $+0.163$ over the zero-shot scorer (CI $[0.115, 0.214]$, Holm-adjusted $p{<}0.001$; 61 needs won, 14 lost) and $+0.193$ over the frozen 4B retriever (CI $[0.140, 0.251]$). On the BM25 pool, with both scorers swept the same way on dev, it reaches 0.414 against 0.286 ($+0.129$, CI $[0.076, 0.183]$). The gain comes from the scores, not from the fusion: ranking the hybrid dev pool by the opinion score alone already gives 0.460, against 0.266 for the zero-shot scorer and 0.475 for the best mixture (Appendix~\ref{app:lambda}).
+
+\paragraph{A pool with higher recall helps again.}
+On the T1 pool the fine-tuned scorer reaches 0.495 (T2R-FT), the best result in this paper: $+0.185$ over T2R (CI $[0.139, 0.234]$), $+0.227$ over the frozen 4B retriever (CI $[0.172, 0.286]$) and $+0.034$ over the hybrid pool (CI $[0.012, 0.058]$, Holm-adjusted $p{=}0.004$). T1's Recall@100 is 0.718 against 0.668, so more relevant sentences are there to be moved up. The T1 retrievers from the two other seeds, reranked with the same setting, give 0.494 and 0.491. Dev, however, does not predict this order: it puts the hybrid pool slightly ahead (0.475 against 0.470). A single system selected on dev would therefore be O3-FT at 0.462, and we read the advantage of the T1 pool as a test-set finding, not as a selected configuration.
 
 \paragraph{What the fine-tuned scorer learned.}
-As an extractor at threshold 0.5, it finds 85\% of the gold aspect--polarity pairs, against 22\% before, but its precision stays at 0.20 (Table~\ref{tab:ft}b). It asserts some polarity for 98\% of the aspects a sentence has no label for, because its training pairs never contained an unmentioned aspect. Ranking tolerates this: within a pool, a sentence that states the requested polarity still scores above one that states the opposite. In the top 10 of the BM25 pool, polarity mismatches fall from 0.149 to 0.086 (0.224 for BM25 alone). The partial-constraint rate rises to 0.369, so the remaining errors are sentences that satisfy one constraint strongly, which the mean aggregator rewards.
+As an extractor at threshold 0.5, it finds 85\% of the gold aspect--polarity pairs, against 22\% before, but its precision stays at 0.20 (Table~\ref{tab:ft}b). It asserts some polarity for 98\% of the aspects a sentence has no label for, because its training pairs never contained an unmentioned aspect. Ranking tolerates this: within a pool, a sentence that states the requested polarity still scores above one that states the opposite. In the top 10 of the BM25 pool, polarity mismatches fall from 0.149 to 0.086 (0.224 for BM25 alone), and paired-flip accuracy rises to 0.62 and 0.67 on the stronger pools (Section~\ref{sec:res-diag}). The partial-constraint rate rises to 0.369, so the remaining errors are sentences that satisfy one constraint strongly, which the mean aggregator rewards.
 
 \paragraph{The generic reranker does not benefit.}
 We fine-tune Qwen3-Reranker-0.6B with LoRA (rank 32, $\alpha{=}64$) on the matched T1 training groups of Section~\ref{sec:training}, once with a pointwise yes/no cross-entropy and once with a softmax over each group's yes--no margins. Both end below the untrained reranker on the hybrid dev pool, which is itself below the pool (Table~\ref{tab:ft}c). Pairwise training saturates the scores: 60\% of all candidates receive $P(\textit{yes}){\ge}0.99$, and on 197 of 198 queries the whole top 10 does, so the order at the top rests on tiny differences. The two experiments do not use the same supervision. The T1 groups contain topical negatives only, so the generic reranker never saw a sentence with the wrong polarity, while the NLI scorer was trained on exactly such contradictions. The contrast therefore does not isolate the model's format from the training signal. It does show that one relevance judgment per sentence, trained on the data that suits a retriever, does not learn the constraints, whereas a per-constraint scorer trained on per-constraint labels does.
@@ -155,16 +160,18 @@ On rest16, under the same matched protocol, T2 scores slightly above T1 ($-0.019
     BM25 & .167 & .224 & \best{.227} & .056 \\
     Hybrid (B4) & .252 & .259 & .274 & .028 \\
     T1 (seed 42) & .242 & .270 & .282 & .083 \\
-    NLI on B4 & .299 & \best{.192} & .288 & .106 \\
+    NLI on B4 & .299 & .192 & .288 & .106 \\
+    T2R & .310 & .224 & .297 & .206 \\
+    NLI-FT on B4 & .462 & \best{.087} & .356 & .622 \\
     \rowcolor{oursbg}
-    T2R & \best{.310} & .224 & .297 & \best{.206} \\
+    NLI-FT on T1 & \best{.495} & .088 & .387 & \best{.667} \\
     \bottomrule
   \end{tabular}
   \caption{Diagnostics at rank 10 on test. Mismatch: share of top-10 results with the opposite polarity on a requested aspect. Partial: share satisfying only some constraints. Flip: paired-flip accuracy over 180 sentence--pair items.}
   \label{tab:diag}
 \end{table}
 
-Table~\ref{tab:diag} shows how the systems fail, which nDCG alone does not reveal. Paired-flip accuracy isolates polarity sensitivity: a sentence must follow its polarity when the query's polarity flips. The hybrid retriever beats BM25 by 0.085 nDCG@10, yet scores \emph{lower} than BM25 on flip accuracy (0.028 against 0.056). It retrieves sentences that mention the requested aspects without telling their polarities apart. The NLI reranker raises flip accuracy, and on the T1 pool it reaches 0.206, almost four times BM25. Reranking the hybrid pool is also the only method in the table that reduces polarity mismatch below BM25; the fine-tuned scorer lowers it further (Section~\ref{sec:res-ft}). The partial-constraint rate stays between 0.23 and 0.30 for every system and even grows slightly with nDCG. Sentences that satisfy one constraint but not the other remain everyone's residual error. On the component level, the NLI scorer is strong on explicit polarities and weak on neutral ones (pair micro-F1 0.214 on test; Appendix~\ref{app:opinion}).
+Table~\ref{tab:diag} shows how the systems fail, which nDCG alone does not reveal. Paired-flip accuracy isolates polarity sensitivity: a sentence must follow its polarity when the query's polarity flips. The hybrid retriever beats BM25 by 0.085 nDCG@10, yet scores \emph{lower} than BM25 on flip accuracy (0.028 against 0.056). It retrieves sentences that mention the requested aspects without telling their polarities apart. The zero-shot NLI reranker raises flip accuracy, and on the T1 pool it reaches 0.206, almost four times BM25. With the fine-tuned scorer it reaches 0.622 on the hybrid pool and 0.667 on the T1 pool. Part of that rise comes from the setting: with the same raw fusion and mean aggregator, the zero-shot scorer reaches 0.300 on the hybrid pool, at a lower nDCG@10 (0.290). Polarity mismatch falls to 0.09, well under half of BM25's. The partial-constraint rate moves the other way, from 0.23 for BM25 to 0.39 for the best system. With most polarity errors gone, sentences that satisfy one constraint but not the other are the main residual error. On the component level, the NLI scorer is strong on explicit polarities and weak on neutral ones (pair micro-F1 0.214 on test; Appendix~\ref{app:opinion}).
 
 \subsection{Transfer and parsing}
 \label{sec:res-transfer}
@@ -181,7 +188,13 @@ Table~\ref{tab:diag} shows how the systems fail, which nDCG alone does not revea
     Laptop-ACOS & .317 & .256 & $-.061$ \\
     Restaurant-ACOS & .426 & .365 & $-.061$ \\
     \midrule
-    \multicolumn{4}{@{}l}{\textit{(b) LLM paraphrases (dev, BM25 pool)}} \\
+    \multicolumn{4}{@{}l}{\textit{(b) NLI reranking of BM25, tuned on MAMS only (test)}} \\
+    Target & BM25 & NLI & NLI-FT \\
+    \midrule
+    Laptop-ACOS & .211 & .320 & .319 \\
+    Restaurant-ACOS & .175 & .461 & .409 \\
+    \midrule
+    \multicolumn{4}{@{}l}{\textit{(c) LLM paraphrases (dev, BM25 pool)}} \\
     Track & \multicolumn{3}{c}{nDCG@10} \\
     \midrule
     BM25 & \multicolumn{3}{c}{.166} \\
@@ -189,13 +202,16 @@ Table~\ref{tab:diag} shows how the systems fail, which nDCG alone does not revea
     NLI, gold constraints$^{\dagger}$ & \multicolumn{3}{c}{.264} \\
     \bottomrule
   \end{tabular}
-  \caption{(a) The adapter lowers retrieval on both other corpora, including the restaurant one. (b) On LLM-written queries the deterministic parser becomes the bottleneck. $^{\dagger}$Analysis track only; gold constraints are never used in deployed results.}
+  \caption{(a) The adapter lowers retrieval on both other corpora, including the restaurant one. (b) The zero-shot reranker works on both corpora; fine-tuning its scorer on MAMS adds nothing there. (c) On LLM-written queries the deterministic parser becomes the bottleneck. $^{\dagger}$Analysis track only; gold constraints are never used in deployed results.}
   \label{tab:transfer}
 \end{table}
 
-Fine-tuning does not transfer (Table~\ref{tab:transfer}a). Applied zero-shot, the MAMS-trained T1 adapter lowers nDCG@10 by 0.061 on Laptop-ACOS and by the same amount on Restaurant-ACOS, a corpus from the same domain. The adapter specializes to MAMS's constraint distribution and loses general representation. The NLI reranker needs no training: its inputs are any sentence and a domain lexicon of aspects. We did not, however, evaluate it on the ACOS corpora. The fine-tuned scorer gives up this property, and its transfer is untested.
+Fine-tuning the retriever does not transfer (Table~\ref{tab:transfer}a). Applied zero-shot, the MAMS-trained T1 adapter lowers nDCG@10 by 0.061 on Laptop-ACOS and by the same amount on Restaurant-ACOS, a corpus from the same domain. The adapter specializes to MAMS's constraint distribution and loses general representation. 
 
-The parser is the weak point outside the template distribution (Table~\ref{tab:transfer}b). It recovers the gold constraints for every template query except the 27 defective ones, but for only 42\% of the LLM paraphrases. Twelve of the 150 fail outright and fall back to the first stage; the silent misparses cost more. Reranking with the parsed constraints still gains 0.055 over BM25, and gold constraints would add another 0.044, nearly as much again. Robust constraint parsing is the most direct route to further gains.
+\paragraph{The zero-shot reranker transfers; its fine-tuning does not.}
+The NLI reranker needs only a sentence and a domain lexicon of aspects. We rerank the BM25 pool of both ACOS test sets with the settings chosen on MAMS dev, so nothing is tuned on ACOS (Table~\ref{tab:transfer}b). The zero-shot scorer improves BM25 by 0.286 on Restaurant-ACOS (CI $[0.206, 0.372]$) and by 0.108 on Laptop-ACOS (CI $[0.064, 0.160]$). The fine-tuned scorer also beats BM25, but not the zero-shot scorer: $-0.052$ on Restaurant-ACOS (CI $[-0.109, 0.002]$) and $-0.001$ on Laptop-ACOS (CI $[-0.034, 0.037]$). Its MAMS gain is therefore specific to MAMS. As an extractor over all pairs it even falls below the zero-shot scorer (micro-F1 0.196 against 0.317 on Restaurant-ACOS, 0.124 against 0.239 on Laptop-ACOS, threshold 0.95). Most of that loss is its habit of asserting neutral opinions and aspects that ACOS never labels. On positive and negative pairs of labelled aspects the two are closer (0.507 against 0.401, and 0.281 against 0.298).
+
+The parser is the weak point outside the template distribution (Table~\ref{tab:transfer}c). It recovers the gold constraints for every template query except the 27 defective ones, but for only 42\% of the LLM paraphrases. Twelve of the 150 fail outright and fall back to the first stage; the silent misparses cost more. Reranking with the parsed constraints still gains 0.055 over BM25, and gold constraints would add another 0.044, nearly as much again. Robust constraint parsing is the most direct route to further gains.
 
 \subsection{Seen and unseen constraint signatures}
 \label{sec:res-unseen}
@@ -215,21 +231,24 @@ The parser is the weak point outside the template distribution (Table~\ref{tab:t
     T1 (seed 42) & .242 & .273 & .125 \\
     NLI on B4 & .299 & .319 & .224 \\
     T2R & .310 & .343 & .189 \\
+    NLI-FT on B4 & .462 & .486 & .369 \\
     \rowcolor{oursbg}
-    NLI-FT on B4 & \best{.462} & \best{.486} & \best{.369} \\
+    NLI-FT on T1 & \best{.495} & \best{.525} & \best{.386} \\
     \midrule
     \multicolumn{4}{@{}l}{\textit{Paired differences, 95\% CI}} \\
     NLI on B4 $-$ B4 & $+.047$ & $+.046^{\ast}$ & $+.051$ \\
     T2R $-$ Qwen3-4B & $+.042$ & $+.053^{\ast}$ & $-.001$ \\
     T1 $-$ Qwen3-0.6B & $+.020$ & $+.025$ & $+.004$ \\
     NLI-FT $-$ NLI on B4 & $+.163$ & $+.168^{\ast}$ & $+.146^{\ast}$ \\
-    NLI-FT $-$ Qwen3-4B & $+.193$ & $+.197^{\ast}$ & $+.179^{\ast}$ \\
+    NLI-FT on B4 $-$ Qwen3-4B & $+.193$ & $+.197^{\ast}$ & $+.179^{\ast}$ \\
+    NLI-FT on T1 $-$ T2R & $+.185$ & $+.182^{\ast}$ & $+.198^{\ast}$ \\
+    NLI-FT, T1 $-$ B4 & $+.034$ & $+.038^{\ast}$ & $+.017$ \\
     \bottomrule
   \end{tabular}
   \caption{Test nDCG@10 by whether a need's signature also occurs in dev. Seen: 78 needs, 156 queries, 25.0 relevant sentences per query. Unseen: 21 needs, 42 queries, 1.4 relevant sentences per query. $^{\ast}$95\% interval excludes zero. Among the systems without the fine-tuned scorer, no unseen-slice difference excludes zero. Intervals are in Appendix~\ref{app:sig}.}
   \label{tab:unseen}
 \end{table}
 
-Because development and test share 78 of 99 needs (Section~\ref{sec:task}), we split the test set by whether a need's signature occurs in dev (Table~\ref{tab:unseen}). The 21 unseen needs are a different regime. They have 1.4 relevant sentences per query, against 25.0 for seen needs, and every system scores lower on them. Candidate coverage is not the problem: the hybrid pool's Recall@100 on unseen queries is 0.77. Three observations bound the main results.
+Because development and test share 78 of 99 needs (Section~\ref{sec:task}), we split the test set by whether a need's signature occurs in dev (Table~\ref{tab:unseen}). The 21 unseen needs are a different regime. They have 1.4 relevant sentences per query, against 25.0 for seen needs, and every system scores lower on them. Candidate coverage is not the problem: the hybrid pool's Recall@100 on unseen queries is 0.77. Four observations bound the main results.
 
-First, the margin of T2R over the frozen 4B retriever comes from seen signatures ($+0.053$, CI $[0.006, 0.096]$). On unseen signatures the two tie ($-0.001$, CI $[-0.057, 0.056]$). Second, the fine-tuned retriever's small advantage over its frozen base disappears on unseen signatures ($+0.004$), consistent with its negative transfer to other corpora. Third, the reranker's own gain keeps its size: $+0.051$ on unseen needs against $+0.046$ on seen needs. NLI reranking of the hybrid pool is the best system on the unseen slice. With 21 needs, however, its interval includes zero ($[-0.013, 0.121]$; 5 wins, 13 ties, 3 losses), so the slice supports the reranker's robustness only as a direction. Fourth, the fine-tuned scorer keeps its lead on unseen signatures: $+0.146$ over the zero-shot scorer (CI $[0.031, 0.274]$) and $+0.179$ over the frozen 4B retriever (CI $[0.037, 0.333]$). Its training pairs are built per aspect and polarity, not per signature, so an unseen combination of seen aspect--polarity pairs is not new to it. The scoped claim is therefore that the zero-shot reranking gain is significant on covered signatures and similar in size, but unproven, on novel ones, and that the zero-shot pipelines beat a larger frozen retriever only on covered signatures. The fine-tuned scorer's gains hold on both.
+First, the margin of T2R over the frozen 4B retriever comes from seen signatures ($+0.053$, CI $[0.006, 0.096]$). On unseen signatures the two tie ($-0.001$, CI $[-0.057, 0.056]$). Second, the fine-tuned retriever's small advantage over its frozen base disappears on unseen signatures ($+0.004$), consistent with its negative transfer to other corpora. Third, the reranker's own gain keeps its size: $+0.051$ on unseen needs against $+0.046$ on seen needs. Without fine-tuning the scorer, NLI reranking of the hybrid pool is the best system on the unseen slice. With 21 needs, however, its interval includes zero ($[-0.013, 0.121]$; 5 wins, 13 ties, 3 losses), so the slice supports the reranker's robustness only as a direction. Fourth, the fine-tuned scorer keeps its lead on unseen signatures: $+0.146$ over the zero-shot scorer (CI $[0.031, 0.274]$) and $+0.179$ over the frozen 4B retriever (CI $[0.037, 0.333]$). On the T1 pool the gain over T2R is $+0.198$ (CI $[0.075, 0.338]$), but the advantage of the T1 pool over the hybrid pool is not established there ($+0.017$, CI $[-0.014, 0.059]$). Its training pairs are built per aspect and polarity, not per signature, so an unseen combination of seen aspect--polarity pairs is not new to it. The scoped claim is therefore that the zero-shot reranking gain is significant on covered signatures and similar in size, but unproven, on novel ones, and that the zero-shot pipelines beat a larger frozen retriever only on covered signatures. The fine-tuned scorer's gains hold on both.

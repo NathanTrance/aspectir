@@ -23,15 +23,20 @@ food and service.
 | Qwen3-Embedding-4B (frozen) | 0.269 |
 | Hybrid + constraint-level NLI rerank | 0.299 |
 | Fine-tuned 0.6B (topical negatives) + NLI rerank | 0.310 |
-| Hybrid + NLI rerank, NLI model fine-tuned on MAMS train labels | **0.462** |
+| Hybrid + NLI rerank, NLI model fine-tuned on MAMS train labels | 0.462 |
+| Fine-tuned 0.6B + the same fine-tuned NLI rerank | **0.495** |
 
 - Scoring each constraint with a small NLI model (0.14B) is the component that
   carries the gain. Off the shelf, its margin over the frozen 4B retriever
   (+0.042, 95% CI [0.004, 0.077]) holds on constraint signatures seen during tuning.
 - Fine-tuning that NLI model on the training split's labels adds +0.163
-  [0.115, 0.214] on the hybrid pool and also leads on unseen signatures; with
-  every choice made on dev, it lifts the BM25 pool from 0.286 to 0.414.
-  Fine-tuning the generic Qwen3-Reranker instead makes it worse (dev).
+  [0.115, 0.214] on the hybrid pool and +0.185 [0.139, 0.234] on the fine-tuned
+  retriever's pool, and also leads on unseen signatures. Dev does not separate the
+  two pools (0.475 vs 0.470), so the 0.495 is a test-set finding.
+- On two other corpora (ACOS), with nothing tuned there, the off-the-shelf NLI
+  reranker still improves BM25 (0.175 to 0.461 and 0.211 to 0.320); the fine-tuned
+  one is no better than it.
+- Fine-tuning the generic Qwen3-Reranker instead makes it worse (dev).
 - Hard negatives typed by the violated constraint train worse than topical
   negatives (0.157 vs 0.238 over three seeds).
 - Full tables, statistics and limitations are in the report.

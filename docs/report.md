@@ -13,7 +13,7 @@
 A user who searches reviews for "great food but poor service" wants sentences that praise the food *and* criticise the service, not just sentences about food and service. We study this task, opinion-constrained review retrieval, and make three contributions.
 
 1. We build a benchmark from the gold aspect–sentiment labels of MAMS, in which a sentence is relevant only if it satisfies every constraint in the query.
-2. We show that what matters is checking each constraint separately. A small NLI model asks whether a statement such as "The service was bad." follows from the review. Used off the shelf, this reranker improves every retriever we test, and on top of a small fine-tuned retriever it beats a frozen embedding model with more than five times as many parameters, while a generic reranker of that size makes the ranking worse. Fine-tuning the small checker on the benchmark's training labels raises its gain far more, also on constraint combinations never seen during tuning, whereas fine-tuning a generic reranker does not help.
+2. We show that what matters is checking each constraint separately. A small NLI model asks whether a statement such as "The service was bad." follows from the review. Used off the shelf, this reranker improves every retriever we test, and on top of a small fine-tuned retriever it beats a frozen embedding model with more than five times as many parameters, while a generic reranker of that size makes the ranking worse. Fine-tuning the small checker on the benchmark's training labels raises its gain far more, also on constraint combinations never seen during tuning, whereas fine-tuning a generic reranker does not help. On two other review collections the off-the-shelf checker still improves the ranking, but the fine-tuned one is no better than it.
 3. We report two negative results. Training with hard negatives chosen by the constraint they violate works worse than training with sentences that mention none of the requested aspects, and fine-tuned retrievers become worse than their untrained versions on other review collections.
 
 ---
@@ -30,7 +30,7 @@ We ask two questions:
 
 **Contributions**
 - A deterministic, audited benchmark for multi-constraint aspect–sentiment retrieval. Its diagnostics separate polarity sensitivity from topical relevance: polarity mismatch, partial-constraint rate and paired-flip accuracy.
-- Constraint-level NLI reranking with declarative, aspect-bound hypotheses. It needs no training, documents a hypothesis-binding confound, and improves all four candidate pools. Fine-tuned on the training labels, the same 0.14B scorer lifts the best pipeline to 0.462 nDCG@10, while a fine-tuned generic reranker still degrades its pool.
+- Constraint-level NLI reranking with declarative, aspect-bound hypotheses. It needs no training, documents a hypothesis-binding confound, and improves all four candidate pools. Fine-tuned on the training labels, the same 0.14B scorer lifts the best pipeline to 0.495 nDCG@10, while a fine-tuned generic reranker still degrades its pool.
 - A matched-budget study of negative composition for contrastive retriever training: three seeds, quota ablations, a 4× budget, a 4B backbone and a second corpus. It reports a negative result and its scope.
 - An evaluation that states its own limits. It uses need-level paired bootstrap and randomization tests with Holm correction, minimum detectable effects, a held-out-signature analysis, and an artifact behind every number.
 
@@ -173,11 +173,12 @@ The training arms:
 | O3 | NLI on B4 (λ = 0.5) | .299 | .373 | .179 | .668 | .221 |
 | T2R | NLI on T1, seed 42 (λ = 0.4) | .310 | .390 | .197 | **.718** | .231 |
 | O3-FT | Fine-tuned NLI on B1 (all choices on dev, λ = 1) | .414 | .513 | .218 | .576 | .306 |
-| **O3-FT** | **Fine-tuned NLI on B4 (raw fusion, λ = 0.5)** | **.462** | **.533** | **.259** | .668 | **.342** |
+| O3-FT | Fine-tuned NLI on B4 (raw fusion, λ = 0.5) | .462 | .533 | .259 | .668 | .342 |
+| **T2R-FT** | **Fine-tuned NLI on T1, seed 42 (raw fusion, λ = 0.8)** | **.495** | **.563** | **.280** | **.718** | **.385** |
 
 - On nDCG@10, every run with the NLI reranker is above every run without it. NLI on the 0.6B dense pool clears the frozen 4B retriever by only 0.004.
 - Among the systems of the primary analysis, T2R is best on nDCG@10, MRR@10, P@10 and MAP@100; its Recall@100 is its pool's. It is **+86%** over BM25.
-- The fine-tuned scorer (added later, §6.3) moves the best result to **0.462** on the hybrid pool: +0.163 over the zero-shot scorer on the same pool.
+- The fine-tuned scorer (added later, §6.3) lifts the hybrid pool to 0.462 (+0.163 over the zero-shot scorer) and the T1 pool to **0.495** (+0.185), the best result.
 - T2R beats the frozen 4B retriever: +0.042 [0.004, 0.077], Holm-adjusted p = 0.033. This margin comes from signatures seen in dev (§6.6).
 - NLI on the hybrid pool beats the frozen 4B model by only +0.030, with a CI that includes zero ([−0.002, 0.065]).
 
@@ -191,6 +192,7 @@ The training arms:
 | T1 − T2 (3 seeds) | +.081 | +.082 [.050, .118] |
 | Reranker-4B − B4 | −.094 | −.096 [−.145, −.054] |
 | NLI-FT − NLI on B4 | +.163 | +.178 [.128, .227] |
+| NLI-FT on T1 − T2R | +.185 | +.204 [.156, .256] |
 
 ### 6.2 NLI reranking helps every pool; generic reranking hurts
 
@@ -202,6 +204,7 @@ The training arms:
 | NLI on T1 (T2R) | +0.069 | [0.030, 0.109] |
 | Fine-tuned NLI on BM25 | +0.247 | [0.186, 0.307] |
 | Fine-tuned NLI on hybrid | +0.210 | [0.157, 0.265] |
+| Fine-tuned NLI on T1 | +0.254 | [0.196, 0.311] |
 | Qwen3-Reranker-4B on hybrid | −0.094 | [−0.136, −0.050] |
 
 On the hybrid pool, the NLI reranker wins on 35 needs, ties on 39 and loses on 25.
@@ -220,9 +223,13 @@ A sentence about the right aspects with the wrong polarity looks highly "relevan
 |---|---|---|---|
 | BM25, all choices on dev | .286 | .414 | +.129 [.076, .183] |
 | Hybrid B4 | .299 | .462 | +.163 [.115, .214] |
+| T1 (seed 42) | .310 | .495 | +.185 [.139, .234] |
 
 - On the hybrid pool: Holm-adjusted p < 0.001, 61 needs won and 14 lost; +0.193 [0.140, 0.251] over the frozen 4B retriever.
-- Hybrid **dev** pool, ranking by the opinion score alone: 0.460 against 0.266. Dev prefers λ = 1 for both scorers, so the gain comes from the scores, not from the fusion.
+- Hybrid **dev** pool, ranking by the opinion score alone: 0.460 against 0.266 (best mixture 0.475), so the gain comes from the scores, not from the fusion.
+- Normalization, aggregator and λ are the best of a full dev sweep on every pool (`scripts/eval_ft_pools.py`).
+- **T1 against the hybrid pool:** +0.034 [0.012, 0.058], Holm-adjusted p = 0.004; +0.227 [0.172, 0.286] over the frozen 4B retriever. T1 has the higher Recall@100 (0.718 against 0.668). The other two T1 seeds give 0.494 and 0.491 with the same setting.
+- **Dev does not predict that order:** hybrid 0.475, T1 0.470. A single dev-selected system would be O3-FT at 0.462; the T1 advantage is a test-set finding.
 
 **(b) What changed (test).**
 
@@ -276,11 +283,13 @@ The fine-tuned scorer never saw an unmentioned aspect in training, so it asserts
 | BM25 | .167 | .224 | **.227** | .056 |
 | Hybrid (B4) | .252 | .259 | .274 | .028 |
 | T1 (seed 42) | .242 | .270 | .282 | .083 |
-| NLI on B4 | .299 | **.192** | .288 | .106 |
-| T2R | **.310** | .224 | .297 | **.206** |
+| NLI on B4 | .299 | .192 | .288 | .106 |
+| T2R | .310 | .224 | .297 | .206 |
+| NLI-FT on B4 | .462 | **.087** | .356 | .622 |
+| NLI-FT on T1 | **.495** | .088 | .387 | **.667** |
 
-- **Flip accuracy.** The hybrid beats BM25 by 0.085 nDCG@10 yet scores below it on flip accuracy. NLI reranking raises flip accuracy to 0.206 on the T1 pool, almost four times BM25.
-- **Partial matches.** The partial-constraint rate stays at 0.23–0.30 for every system; partial matches are everyone's residual error.
+- **Flip accuracy.** The hybrid beats BM25 by 0.085 nDCG@10 yet scores below it on flip accuracy. Zero-shot NLI reranking raises flip accuracy to 0.206 on the T1 pool, almost four times BM25; the fine-tuned scorer reaches 0.622 and 0.667. Part of that comes from the setting: with the same raw fusion and mean aggregator, the zero-shot scorer reaches 0.300 on the hybrid pool (nDCG@10 0.290).
+- **Partial matches.** The partial-constraint rate rises from 0.23 for BM25 to 0.39 for the best system. With most polarity errors gone, partial matches are the main residual error.
 - **The NLI scorer as an extractor.** Its pair micro-F1 is 0.214 on test: strong on explicit polarities, weak on neutral ones (Appendix table in the paper).
 
 ### 6.6 Transfer and parsing
@@ -290,13 +299,19 @@ The fine-tuned scorer never saw an unmentioned aspect in training, so it asserts
 | Laptop-ACOS | .317 | .256 | −.061 |
 | Restaurant-ACOS | .426 | .365 | −.061 |
 
+| NLI reranking of BM25, tuned on MAMS only (test) | BM25 | NLI | NLI-FT | NLI-FT − NLI |
+|---|---|---|---|---|
+| Laptop-ACOS (93 needs) | .211 | **.320** | .319 | −.001 [−.034, .037] |
+| Restaurant-ACOS (45 needs) | .175 | **.461** | .409 | −.052 [−.109, .002] |
+
 | LLM paraphrases (dev, BM25 pool) | nDCG@10 |
 |---|---|
 | BM25 | .166 |
 | NLI, parsed constraints | .221 |
 | NLI, gold constraints (analysis only) | .264 |
 
-- **Transfer.** The adapter transfers negatively, even within the restaurant domain. The NLI reranker needs no training, but it was not evaluated on ACOS. The fine-tuned scorer gives up that property, and its transfer is untested.
+- **Transfer.** The adapter transfers negatively, even within the restaurant domain. The zero-shot NLI reranker transfers: +0.286 [0.206, 0.372] over BM25 on Restaurant-ACOS and +0.108 [0.064, 0.160] on Laptop-ACOS, with nothing tuned there. The fine-tuned scorer also beats BM25 but not the zero-shot scorer, so its extra gain is specific to MAMS.
+- **The fine-tuned scorer as an extractor on ACOS.** Over all pairs (threshold 0.95) its micro-F1 falls below the zero-shot scorer: 0.196 against 0.317 (Restaurant), 0.124 against 0.239 (Laptop). Most of the loss is asserted neutral opinions and aspects ACOS never labels; on positive and negative pairs of labelled aspects it is 0.507 against 0.401 and 0.281 against 0.298.
 - **Parsing.** The parser matches only 42% of LLM paraphrases exactly. Twelve of the 150 fall back to the first stage, and the silent misparses cost more.
 - **The gold gap.** Gold constraints would add +0.044 more, nearly as much as reranking gains with parsed constraints (+0.055).
 
@@ -311,12 +326,15 @@ The fine-tuned scorer never saw an unmentioned aspect in training, so it asserts
 | T1 (seed 42) | .242 | .273 | .125 |
 | NLI on B4 | .299 | .319 | .224 |
 | T2R | .310 | .343 | .189 |
-| **NLI-FT on B4** | **.462** | **.486** | **.369** |
+| NLI-FT on B4 | .462 | .486 | .369 |
+| **NLI-FT on T1** | **.495** | **.525** | **.386** |
 | *NLI on B4 − B4* | +.047 | +.046 [.003, .089] | +.051 [−.013, .121] |
 | *T2R − Qwen3-4B* | +.042 | +.053 [.006, .096] | −.001 [−.057, .056] |
 | *T1 − Qwen3-0.6B* | +.020 | +.025 [−.028, .076] | +.004 [−.066, .060] |
 | *NLI-FT − NLI on B4* | +.163 | +.168 [.121, .218] | +.146 [.031, .274] |
-| *NLI-FT − Qwen3-4B* | +.193 | +.197 [.137, .255] | +.179 [.037, .333] |
+| *NLI-FT on B4 − Qwen3-4B* | +.193 | +.197 [.137, .255] | +.179 [.037, .333] |
+| *NLI-FT on T1 − T2R* | +.185 | +.182 [.134, .232] | +.198 [.075, .338] |
+| *NLI-FT, T1 − B4 pool* | +.034 | +.038 [.012, .068] | +.017 [−.014, .059] |
 
 Unseen needs have 1.4 relevant sentences per query, against 25.0 for seen needs. The hybrid pool's Recall@100 on unseen queries is 0.77, so coverage is not the problem.
 
@@ -327,7 +345,7 @@ Unseen needs have 1.4 relevant sentences per query, against 25.0 for seen needs.
 
 ## 7. Discussion and conclusion
 
-**Training buys recall; reranking buys precision.** Fine-tuning barely changes nDCG@10 over the frozen 0.6B model (+0.020 [−0.023, 0.064]), but it raises Recall@100 from 0.638 to 0.718. The NLI reranker then moves constraint-satisfying sentences into the top 10. T2R combines the pool with the highest recall and the precision step. Training the reranker's scorer paid off most: the fine-tuned NLI scorer adds +0.163 on the hybrid pool, where retriever fine-tuning changed nDCG@10 by +0.020.
+**Training buys recall; reranking buys precision.** Fine-tuning barely changes nDCG@10 over the frozen 0.6B model (+0.020 [−0.023, 0.064]), but it raises Recall@100 from 0.638 to 0.718. The NLI reranker then moves constraint-satisfying sentences into the top 10. T2R combines the pool with the highest recall and the precision step. Training the reranker's scorer paid off most: the fine-tuned NLI scorer adds +0.163 on the hybrid pool and +0.185 on the T1 pool, where retriever fine-tuning changed nDCG@10 by +0.020.
 
 **What the reranker should compute.** A generic reranker, even at 4B, degrades its pool. A 0.14B NLI model that answers one aspect-bound yes/no question per constraint improves every pool. Fine-tuning sharpens the contrast: trained on per-constraint labels, the per-constraint scorer gains much more; trained on the retriever's groups, the generic reranker gets worse (that comparison also differs in supervision).
 
@@ -335,14 +353,15 @@ Unseen needs have 1.4 relevant sentences per query, against 25.0 for seen needs.
 - alone, it lifts BM25 from 0.167 to 0.287;
 - on a fine-tuned 0.6B retriever it reaches 0.310;
 - its margin over a frozen 4B retriever, which has more than five times the parameters of the whole pipeline, is significant on covered signatures;
-- fine-tuned on the training labels, the same 0.14B scorer reaches 0.462 on the hybrid pool and also leads on unseen signatures.
+- fine-tuned on the training labels, the same 0.14B scorer reaches 0.462 on the hybrid pool and 0.495 on the T1 pool, and also leads on unseen signatures;
+- that extra gain is specific to MAMS: on two other corpora the zero-shot scorer still improves BM25, and the fine-tuned one is no better than it.
 
 Label-typed hard negatives hurt on the primary corpus, and fine-tuned adapters transfer negatively. With the zero-shot scorer, the margin over the larger retriever disappears on unseen signatures; the fine-tuned scorer keeps it.
 
 **Next steps.**
 - A learned constraint parser.
 - Training pairs that teach the scorer when an aspect is absent.
-- Testing the fine-tuned scorer on other corpora (ACOS).
+- Fine-tuning the scorer on several corpora at once.
 - A signature-disjoint cross-validated evaluation over a pooled collection.
 - Fixing the "praising" template and re-running.
 - A human audit of the label-derived relevance.
@@ -365,12 +384,12 @@ Label-typed hard negatives hurt on the primary corpus, and fine-tuned adapters t
 - **Scope of the reranker.**
   - It needs an aspect lexicon and a parser.
   - Its neutral-polarity scores are weak.
-  - It was not evaluated on ACOS.
+  - On ACOS it was evaluated only on the BM25 pool.
   - Latency was not optimized.
 - **The fine-tuned scorer.**
-  - It learns from the same kind of gold labels that define relevance (disjoint sentences): an in-domain supervised gain, untested on other corpora.
+  - It learns from the same kind of gold labels that define relevance (disjoint sentences): an in-domain supervised gain that disappears on two other corpora.
   - One training run, one seed.
-  - Its hybrid configuration was fixed without an archived dev sweep; the fully dev-selected BM25-pool run and the hybrid dev pool bound it.
+  - Its best result, on the T1 pool, is a test-set finding: dev slightly prefers the hybrid pool, and several pools were evaluated on test.
   - It asserts a polarity for almost every aspect, so its extraction precision is low.
   - The generic-reranker comparison differs in supervision and was run on dev only.
 
@@ -382,6 +401,7 @@ python paper/aspectir/scripts/compute_stats.py
 python -m aspectir prepare --config configs/baseline.yaml       # rebuilds data/prepared from public MAMS files
 python paper/aspectir/scripts/signature_slices.py --prepared data/prepared
 python scripts/eval_nli_ft.py                                    # fine-tuned scorer: BM25-pool protocol, dev checks, diagnostics
+python scripts/eval_ft_pools.py                                  # hybrid and T1 pools, paired flip, ACOS transfer (needs data/prepared_acos)
 python paper/aspectir/scripts/make_figures.py
 cd paper/aspectir && bash compile.sh                             # builds main.pdf
 ```
@@ -396,7 +416,7 @@ cd paper/aspectir && bash compile.sh                             # builds main.p
 | Paraphrase track | D-016 |
 | 0.993/0.006 binding example; decl-v2 selection; BM25-pool aggregator comparison | D-012 |
 | Dev score of the dense pool | D-013 |
-| Fine-tuned scorer and generic-reranker study (training runs; weights not in the repository) | D-027, D-028 |
+| Fine-tuned scorer and generic-reranker study (training runs; weights not in the repository) | D-027, D-028, D-030 |
 
 **Invalidated runs, never reported.**
 - D-015: a pooling bug.
