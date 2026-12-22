@@ -81,8 +81,8 @@ def forest(ax, rows, title, xlim):
 
 
 def fig_forest():
-    fig, (a, b) = plt.subplots(2, 1, figsize=(2.75, 4.35),
-                               gridspec_kw={"height_ratios": [7, 7], "hspace": 0.5})
+    fig, (a, b) = plt.subplots(2, 1, figsize=(2.75, 4.55),
+                               gridspec_kw={"height_ratios": [8, 7], "hspace": 0.5})
     forest(a, [
         ("NLI on BM25", "O3(BM25) - BM25"),
         ("NLI on Qwen3-0.6B", "O3(dense) - Qwen0.6B"),
@@ -90,8 +90,9 @@ def fig_forest():
         ("NLI on T1 (T2R)", "T2R - T1(s42)"),
         ("Fine-tuned NLI on BM25", "NLI-FT(BM25) - BM25"),
         ("Fine-tuned NLI on hybrid", "NLI-FT(hybrid) - hybrid"),
+        ("Fine-tuned NLI on T1", "NLI-FT(T1) - T1(s42)"),
         ("Qwen3-Reranker-4B on hybrid", "Reranker-4B - hybrid"),
-    ], r"(a) Reranking gain over its own candidate pool", (-0.15, 0.32))
+    ], r"(a) Reranking gain over its own candidate pool", (-0.15, 0.34))
     forest(b, [
         ("seed 42", "T1 - T2 s42"),
         ("seed 123", "T1 - T2 s123"),

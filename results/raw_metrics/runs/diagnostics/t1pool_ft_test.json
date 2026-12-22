@@ -1,0 +1,15 @@
+{
+  "name": "t1pool_ft",
+  "config": {
+    "fusion": "raw",
+    "agg": "mean",
+    "lam": 0.8
+  },
+  "polarity_mismatch@10": 0.0879,
+  "partial_constraint_rate@10": 0.3869,
+  "paired_flip": {
+    "support": 180,
+    "strict_both": 0.6667,
+    "with_half_credit": 0.8333
+  }
+}

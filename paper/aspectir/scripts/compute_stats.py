@@ -57,6 +57,8 @@ RUNS = {
     # fine-tuned NLI scorer (D-027): hybrid pool (raw fusion, mean, lambda 0.5) and the
     # BM25 pool with every choice made on dev (scripts/eval_nli_ft.py), zero-shot alongside
     "o3ft_hybrid": "runs_ft/rerank/mams_acsa_test_O3FT_FROZEN.json",
+    # the same scorer on the T1 pool (D-030): setting = dev choice, re-derived by scripts/eval_ft_pools.py
+    "t1ft": "runs_ft/rerank/mams_acsa_test_FT_t1_FROZEN.json",
     "bm25_ft": "runs_ft/rerank/mams_acsa_test_BM25pool_ft_devsel.json",
     "bm25_zs": "runs_ft/rerank/mams_acsa_test_BM25pool_zs_devsel.json",
     # dev-side references
@@ -209,6 +211,10 @@ def main() -> None:
         compare("NLI-FT(hybrid) - NLI(hybrid)", pq["o3ft_hybrid"], pq["o3_hybrid"]),
         compare("NLI-FT(hybrid) - frozen 4B", pq["o3ft_hybrid"], pq["qwen4b"]),
         compare("NLI-FT(BM25) - NLI(BM25), both dev-selected", pq["bm25_ft"], pq["bm25_zs"]),
+        # added with the T1-pool run (D-030)
+        compare("NLI-FT(T1) - T2R", pq["t1ft"], pq["t2r"]),
+        compare("NLI-FT(T1) - frozen 4B", pq["t1ft"], pq["qwen4b"]),
+        compare("NLI-FT(T1) - NLI-FT(hybrid)", pq["t1ft"], pq["o3ft_hybrid"]),
     ]
     holm(nli_ft)
     stats["comparisons"]["nli_ft"] = nli_ft
@@ -217,6 +223,8 @@ def main() -> None:
         compare("NLI-FT(hybrid) - T2R", pq["o3ft_hybrid"], pq["t2r"]),
         compare("NLI-FT(hybrid) - BM25", pq["o3ft_hybrid"], pq["bm25"]),
         compare("NLI-FT(BM25) - BM25", pq["bm25_ft"], pq["bm25"]),
+        compare("NLI-FT(T1) - T1(s42)", pq["t1ft"], pq["t1_s42"]),
+        compare("NLI-FT(T1) - BM25", pq["t1ft"], pq["bm25"]),
         compare("NLI(BM25, dev-selected) - BM25", pq["bm25_zs"], pq["bm25"]),
     ]
 
@@ -254,6 +262,7 @@ def main() -> None:
     stats["nli_ft_eval"]["bm25_pool"] = {
         k: {kk: vv for kk, vv in v.items() if kk != "dev_curves"}
         for k, v in stats["nli_ft_eval"]["bm25_pool"].items()}
+    stats["ft_pools_eval"] = json.loads((RM / "runs_ft/eval/ft_pools_eval.json").read_text())
     stats["nli_ft_training"] = json.loads((RM / "runs_ft/nli_v1/finetune_meta.json").read_text())
     stats["rr06ft_score_stats_dev"] = json.loads((RM / "runs_ft/b5_ft/score_stats_dev.json").read_text())
 
@@ -279,6 +288,13 @@ def main() -> None:
               "eval: " + json.dumps({k: v for k, v in stats["nli_ft_eval"].items()
                                      if k in ("bm25_pool", "hybrid_dev_lambda1", "diagnostics_test",
                                               "grid_stats_test", "nli_training_set")})]
+    fp = stats["ft_pools_eval"]
+    lines += ["", "## Stronger pools and transfer (D-030)",
+              "dev choices: " + json.dumps({p: {k: {kk: vv for kk, vv in fp["pools"][p][k].items() if kk != "dev_curves"}
+                                               for k in ("zs", "ft")} for p in fp["pools"]}),
+              "diagnostics: " + json.dumps(fp["diagnostics_test"]),
+              "T1 seeds: " + json.dumps(fp["t1_seeds"]),
+              "ACOS: " + json.dumps(fp["acos"])]
     (OUT / "stats.md").write_text("\n".join(lines), encoding="utf-8")
     print("\n".join(lines))
 

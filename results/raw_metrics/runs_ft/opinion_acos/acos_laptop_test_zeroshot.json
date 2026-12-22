@@ -1,0 +1,259 @@
+{
+  "micro": {
+    "p": 0.2497,
+    "r": 0.2285,
+    "f1": 0.2386
+  },
+  "macro_f1": 0.1539,
+  "gold_pairs": 897,
+  "pred_pairs": 821,
+  "support_docs": 814,
+  "coverage": 0.3956,
+  "per_label": {
+    "battery|negative": {
+      "p": 0.6667,
+      "r": 0.125,
+      "f1": 0.2105
+    },
+    "battery|neutral": {
+      "p": 0.1304,
+      "r": 0.6,
+      "f1": 0.2143
+    },
+    "battery|positive": {
+      "p": 0.9286,
+      "r": 0.8125,
+      "f1": 0.8667
+    },
+    "company|negative": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "company|positive": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "connectivity|negative": {
+      "p": 0.15,
+      "r": 0.2727,
+      "f1": 0.1935
+    },
+    "connectivity|neutral": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "connectivity|positive": {
+      "p": 0.15,
+      "r": 0.25,
+      "f1": 0.1875
+    },
+    "design|negative": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "design|neutral": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "design|positive": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "display|negative": {
+      "p": 0.5833,
+      "r": 0.28,
+      "f1": 0.3784
+    },
+    "display|neutral": {
+      "p": 0.0769,
+      "r": 0.4,
+      "f1": 0.129
+    },
+    "display|positive": {
+      "p": 0.8298,
+      "r": 0.7222,
+      "f1": 0.7723
+    },
+    "hardware|negative": {
+      "p": 0.2,
+      "r": 0.1212,
+      "f1": 0.1509
+    },
+    "hardware|neutral": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "hardware|positive": {
+      "p": 0.1321,
+      "r": 0.3182,
+      "f1": 0.1867
+    },
+    "keyboard|negative": {
+      "p": 1.0,
+      "r": 0.075,
+      "f1": 0.1395
+    },
+    "keyboard|neutral": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "keyboard|positive": {
+      "p": 0.9048,
+      "r": 0.4634,
+      "f1": 0.6129
+    },
+    "laptop|negative": {
+      "p": 0.75,
+      "r": 0.0732,
+      "f1": 0.1333
+    },
+    "laptop|neutral": {
+      "p": 0.1,
+      "r": 0.0833,
+      "f1": 0.0909
+    },
+    "laptop|positive": {
+      "p": 0.9483,
+      "r": 0.1821,
+      "f1": 0.3056
+    },
+    "mouse|negative": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "mouse|neutral": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "mouse|positive": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "multimedia|negative": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "multimedia|neutral": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "multimedia|positive": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "os|negative": {
+      "p": 0.037,
+      "r": 0.0385,
+      "f1": 0.0377
+    },
+    "os|neutral": {
+      "p": 0.027,
+      "r": 0.2,
+      "f1": 0.0476
+    },
+    "os|positive": {
+      "p": 0.0349,
+      "r": 0.0968,
+      "f1": 0.0513
+    },
+    "performance|negative": {
+      "p": 0.0556,
+      "r": 1.0,
+      "f1": 0.1053
+    },
+    "performance|neutral": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "performance|positive": {
+      "p": 0.1724,
+      "r": 0.2632,
+      "f1": 0.2083
+    },
+    "portability|negative": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "portability|neutral": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "portability|positive": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "price|negative": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "price|neutral": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "price|positive": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "shipping|negative": {
+      "p": 1.0,
+      "r": 1.0,
+      "f1": 1.0
+    },
+    "shipping|neutral": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "shipping|positive": {
+      "p": 0.8,
+      "r": 0.8,
+      "f1": 0.8
+    },
+    "support|negative": {
+      "p": 0.5714,
+      "r": 0.1667,
+      "f1": 0.2581
+    },
+    "support|neutral": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "support|positive": {
+      "p": 0.125,
+      "r": 0.2,
+      "f1": 0.1538
+    }
+  },
+  "slices": {
+    "implicit_docs": {
+      "f1": 0.1278,
+      "support": 407
+    }
+  },
+  "split": "test",
+  "dataset": "acos_laptop",
+  "threshold": 0.95,
+  "model_dir": "models/cross-encoder__nli-deberta-v3-small"
+}

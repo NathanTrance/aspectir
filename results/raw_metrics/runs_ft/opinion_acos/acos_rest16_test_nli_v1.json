@@ -1,0 +1,154 @@
+{
+  "micro": {
+    "p": 0.132,
+    "r": 0.3787,
+    "f1": 0.1958
+  },
+  "macro_f1": 0.1337,
+  "gold_pairs": 705,
+  "pred_pairs": 2022,
+  "support_docs": 580,
+  "coverage": 0.9552,
+  "per_label": {
+    "ambience|negative": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "ambience|neutral": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "ambience|positive": {
+      "p": 0.7381,
+      "r": 0.62,
+      "f1": 0.6739
+    },
+    "drinks|negative": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "drinks|neutral": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "drinks|positive": {
+      "p": 0.2727,
+      "r": 0.5357,
+      "f1": 0.3614
+    },
+    "food|negative": {
+      "p": 0.7,
+      "r": 0.1628,
+      "f1": 0.2642
+    },
+    "food|neutral": {
+      "p": 0.0069,
+      "r": 0.0556,
+      "f1": 0.0123
+    },
+    "food|positive": {
+      "p": 0.8973,
+      "r": 0.6422,
+      "f1": 0.7486
+    },
+    "menu|neutral": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "menu|positive": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "miscellaneous|negative": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "miscellaneous|neutral": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "miscellaneous|positive": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "place|negative": {
+      "p": 0.75,
+      "r": 0.05,
+      "f1": 0.0938
+    },
+    "place|neutral": {
+      "p": 0.0098,
+      "r": 0.4444,
+      "f1": 0.0192
+    },
+    "place|positive": {
+      "p": 0.7391,
+      "r": 0.125,
+      "f1": 0.2138
+    },
+    "price|negative": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "price|neutral": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "price|positive": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "service|negative": {
+      "p": 0.7222,
+      "r": 0.3768,
+      "f1": 0.4952
+    },
+    "service|neutral": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "service|positive": {
+      "p": 0.7805,
+      "r": 0.4776,
+      "f1": 0.5926
+    },
+    "staff|negative": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "staff|neutral": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "staff|positive": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    }
+  },
+  "slices": {
+    "implicit_docs": {
+      "f1": 0.1026,
+      "support": 266
+    }
+  },
+  "split": "test",
+  "dataset": "acos_restaurant",
+  "threshold": 0.95,
+  "model_dir": "runs_ft/nli_v1"
+}

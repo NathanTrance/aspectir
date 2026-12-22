@@ -129,6 +129,18 @@
         "seen": 0.6406
       }
     },
+    "NLI-FT on T1": {
+      "ndcg@10": {
+        "all": 0.4955,
+        "unseen": 0.3864,
+        "seen": 0.5248
+      },
+      "recall@100": {
+        "all": 0.7179,
+        "unseen": 0.8214,
+        "seen": 0.6901
+      }
+    },
     "NLI-FT on BM25": {
       "ndcg@10": {
         "all": 0.4144,
@@ -460,6 +472,108 @@
         11
       ],
       "needs": 78
+    },
+    {
+      "a": "NLI-FT on T1",
+      "b": "T2R",
+      "slice": "unseen",
+      "diff": 0.1978,
+      "ci": [
+        0.0754,
+        0.3383
+      ],
+      "p_perm": 0.0072,
+      "win_tie_loss": [
+        8,
+        12,
+        1
+      ],
+      "needs": 21
+    },
+    {
+      "a": "NLI-FT on T1",
+      "b": "T2R",
+      "slice": "seen",
+      "diff": 0.1819,
+      "ci": [
+        0.1338,
+        0.2321
+      ],
+      "p_perm": 0.0001,
+      "win_tie_loss": [
+        54,
+        12,
+        12
+      ],
+      "needs": 78
+    },
+    {
+      "a": "NLI-FT on T1",
+      "b": "Qwen3-4B",
+      "slice": "unseen",
+      "diff": 0.1964,
+      "ci": [
+        0.0563,
+        0.3511
+      ],
+      "p_perm": 0.0148,
+      "win_tie_loss": [
+        9,
+        9,
+        3
+      ],
+      "needs": 21
+    },
+    {
+      "a": "NLI-FT on T1",
+      "b": "Qwen3-4B",
+      "slice": "seen",
+      "diff": 0.2352,
+      "ci": [
+        0.1771,
+        0.2931
+      ],
+      "p_perm": 0.0001,
+      "win_tie_loss": [
+        61,
+        10,
+        7
+      ],
+      "needs": 78
+    },
+    {
+      "a": "NLI-FT on T1",
+      "b": "NLI-FT on B4",
+      "slice": "unseen",
+      "diff": 0.0172,
+      "ci": [
+        -0.0141,
+        0.0593
+      ],
+      "p_perm": 0.7511,
+      "win_tie_loss": [
+        2,
+        18,
+        1
+      ],
+      "needs": 21
+    },
+    {
+      "a": "NLI-FT on T1",
+      "b": "NLI-FT on B4",
+      "slice": "seen",
+      "diff": 0.0385,
+      "ci": [
+        0.0115,
+        0.0675
+      ],
+      "p_perm": 0.0071,
+      "win_tie_loss": [
+        35,
+        23,
+        20
+      ],
+      "needs": 78
     }
   ],
   "template_defect": {
@@ -479,6 +593,7 @@
       "NLI on B4": 0.3428,
       "T2R": 0.3575,
       "NLI-FT on B4": 0.5344,
+      "NLI-FT on T1": 0.5737,
       "NLI-FT on BM25": 0.4798,
       "NLI on BM25 (dev-sel.)": 0.3288
     },
@@ -550,6 +665,26 @@
         "ci": [
           0.086,
           0.1982
+        ],
+        "needs": 99
+      },
+      {
+        "a": "NLI-FT on T1",
+        "b": "T2R",
+        "diff": 0.2041,
+        "ci": [
+          0.156,
+          0.256
+        ],
+        "needs": 99
+      },
+      {
+        "a": "NLI-FT on T1",
+        "b": "NLI-FT on B4",
+        "diff": 0.0361,
+        "ci": [
+          0.006,
+          0.0683
         ],
         "needs": 99
       },

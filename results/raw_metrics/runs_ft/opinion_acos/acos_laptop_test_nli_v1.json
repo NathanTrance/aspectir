@@ -1,0 +1,264 @@
+{
+  "micro": {
+    "p": 0.0822,
+    "r": 0.2531,
+    "f1": 0.1241
+  },
+  "macro_f1": 0.131,
+  "gold_pairs": 897,
+  "pred_pairs": 2762,
+  "support_docs": 814,
+  "coverage": 0.8378,
+  "per_label": {
+    "battery|negative": {
+      "p": 1.0,
+      "r": 0.375,
+      "f1": 0.5455
+    },
+    "battery|neutral": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "battery|positive": {
+      "p": 1.0,
+      "r": 0.4375,
+      "f1": 0.6087
+    },
+    "company|negative": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "company|neutral": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "company|positive": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "connectivity|negative": {
+      "p": 0.0732,
+      "r": 0.2727,
+      "f1": 0.1154
+    },
+    "connectivity|neutral": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "connectivity|positive": {
+      "p": 0.0857,
+      "r": 0.5,
+      "f1": 0.1463
+    },
+    "design|negative": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "design|neutral": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "design|positive": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "display|negative": {
+      "p": 0.5357,
+      "r": 0.6,
+      "f1": 0.566
+    },
+    "display|neutral": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "display|positive": {
+      "p": 0.625,
+      "r": 0.7407,
+      "f1": 0.678
+    },
+    "hardware|negative": {
+      "p": 0.24,
+      "r": 0.3636,
+      "f1": 0.2892
+    },
+    "hardware|neutral": {
+      "p": 0.0196,
+      "r": 0.2,
+      "f1": 0.0357
+    },
+    "hardware|positive": {
+      "p": 0.0769,
+      "r": 0.2727,
+      "f1": 0.12
+    },
+    "keyboard|negative": {
+      "p": 0.9333,
+      "r": 0.35,
+      "f1": 0.5091
+    },
+    "keyboard|neutral": {
+      "p": 0.0047,
+      "r": 0.3333,
+      "f1": 0.0092
+    },
+    "keyboard|positive": {
+      "p": 0.9444,
+      "r": 0.4146,
+      "f1": 0.5763
+    },
+    "laptop|negative": {
+      "p": 0.7,
+      "r": 0.1138,
+      "f1": 0.1958
+    },
+    "laptop|neutral": {
+      "p": 0.0137,
+      "r": 0.0417,
+      "f1": 0.0206
+    },
+    "laptop|positive": {
+      "p": 1.0,
+      "r": 0.1589,
+      "f1": 0.2743
+    },
+    "mouse|negative": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "mouse|neutral": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "mouse|positive": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "multimedia|negative": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "multimedia|neutral": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "multimedia|positive": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "os|negative": {
+      "p": 0.1818,
+      "r": 0.0769,
+      "f1": 0.1081
+    },
+    "os|neutral": {
+      "p": 0.0208,
+      "r": 0.4,
+      "f1": 0.0396
+    },
+    "os|positive": {
+      "p": 0.1429,
+      "r": 0.0323,
+      "f1": 0.0526
+    },
+    "performance|negative": {
+      "p": 0.0192,
+      "r": 1.0,
+      "f1": 0.0377
+    },
+    "performance|neutral": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "performance|positive": {
+      "p": 0.1071,
+      "r": 0.4737,
+      "f1": 0.1748
+    },
+    "portability|negative": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "portability|neutral": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "portability|positive": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "price|negative": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "price|neutral": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "price|positive": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "shipping|negative": {
+      "p": 0.3333,
+      "r": 1.0,
+      "f1": 0.5
+    },
+    "shipping|neutral": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "shipping|positive": {
+      "p": 0.3,
+      "r": 0.6,
+      "f1": 0.4
+    },
+    "support|negative": {
+      "p": 0.1667,
+      "r": 0.3333,
+      "f1": 0.2222
+    },
+    "support|neutral": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "support|positive": {
+      "p": 0.0345,
+      "r": 0.4,
+      "f1": 0.0635
+    }
+  },
+  "slices": {
+    "implicit_docs": {
+      "f1": 0.0665,
+      "support": 407
+    }
+  },
+  "split": "test",
+  "dataset": "acos_laptop",
+  "threshold": 0.95,
+  "model_dir": "runs_ft/nli_v1"
+}
