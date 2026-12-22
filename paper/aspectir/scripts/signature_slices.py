@@ -33,6 +33,9 @@ SYSTEMS = {
     "T1 (s42)": "runs_b/eval_m_t1_s42_test/metrics.json",
     "NLI on B4": "runs/rerank/mams_acsa_test_FROZEN_hybrid_lam0.5_product.json",
     "T2R": "runs/rerank/mams_acsa_test_MATCHED_T2R_lam0.4_product.json",
+    "NLI-FT on B4": "runs_ft/rerank/mams_acsa_test_O3FT_FROZEN.json",
+    "NLI-FT on BM25": "runs_ft/rerank/mams_acsa_test_BM25pool_ft_devsel.json",
+    "NLI on BM25 (dev-sel.)": "runs_ft/rerank/mams_acsa_test_BM25pool_zs_devsel.json",
 }
 
 
@@ -110,7 +113,9 @@ def main() -> None:
         return json.loads((RM / SYSTEMS[name]).read_text(encoding="utf-8"))["per_query"]
 
     pairs = [("NLI on B4", "Hybrid B4"), ("T2R", "T1 (s42)"), ("T2R", "Qwen3-4B"),
-             ("T1 (s42)", "Qwen3-0.6B"), ("T2R", "BM25"), ("NLI on B4", "Qwen3-4B")]
+             ("T1 (s42)", "Qwen3-0.6B"), ("T2R", "BM25"), ("NLI on B4", "Qwen3-4B"),
+             ("NLI-FT on B4", "NLI on B4"), ("NLI-FT on B4", "Qwen3-4B"),
+             ("NLI-FT on BM25", "NLI on BM25 (dev-sel.)")]
     out["slice_comparisons"] = []
     for a_name, b_name in pairs:
         pa, pb = per_query(a_name), per_query(b_name)
@@ -156,7 +161,9 @@ def main() -> None:
         out["template_defect"]["clean_ndcg@10"][name] = round(
             statistics.mean(pq[q]["ndcg@10"] for q in clean), 4)
     for a_name, b_name in [("NLI on B4", "Hybrid B4"), ("T2R", "T1 (s42)"),
-                           ("T2R", "Qwen3-4B"), ("T2R", "BM25")]:
+                           ("T2R", "Qwen3-4B"), ("T2R", "BM25"),
+                           ("NLI-FT on B4", "NLI on B4"), ("NLI-FT on B4", "Qwen3-4B"),
+                           ("NLI-FT on BM25", "NLI on BM25 (dev-sel.)")]:
         pa, pb = per_query(a_name), per_query(b_name)
         sa, sb = {q: pa[q] for q in clean}, {q: pb[q] for q in clean}
         boot = paired_bootstrap_needs(sa, sb, {q: need_of[q] for q in clean},

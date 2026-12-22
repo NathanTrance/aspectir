@@ -54,10 +54,17 @@ RUNS = {
     "o3_dense": "runs/rerank/mams_acsa_test_FROZEN_dense_lam0.4_product.json",
     "o3_hybrid": "runs/rerank/mams_acsa_test_FROZEN_hybrid_lam0.5_product.json",
     "t2r": "runs/rerank/mams_acsa_test_MATCHED_T2R_lam0.4_product.json",
+    # fine-tuned NLI scorer (D-027): hybrid pool (raw fusion, mean, lambda 0.5) and the
+    # BM25 pool with every choice made on dev (scripts/eval_nli_ft.py), zero-shot alongside
+    "o3ft_hybrid": "runs_ft/rerank/mams_acsa_test_O3FT_FROZEN.json",
+    "bm25_ft": "runs_ft/rerank/mams_acsa_test_BM25pool_ft_devsel.json",
+    "bm25_zs": "runs_ft/rerank/mams_acsa_test_BM25pool_zs_devsel.json",
     # dev-side references
     "hybrid_dev": "runs/hybrid-Qwen__Qwen3-Embedding-0.6B/dev/metrics.json",
     "rr06_dev": "runs/qwen_rerank/Qwen__Qwen3-Reranker-0.6B/dev/metrics.json",
     "rr4b_dev": "runs_b/qwen_rerank/Qwen__Qwen3-Reranker-4B/dev/metrics.json",
+    "rr06ft_pointwise_dev": "runs_ft/b5_ft/pointwise_dev/metrics.json",   # D-028
+    "rr06ft_pairwise_dev": "runs_ft/b5_ft/pairwise_dev/metrics.json",
 }
 
 METRICS = ["ndcg@10", "mrr@10", "p@10", "recall@100", "map@100"]
@@ -196,6 +203,23 @@ def main() -> None:
     ]
     stats["comparisons"]["descriptive"] = descriptive
 
+    # fine-tuned NLI scorer (D-027): added after the primary analysis, so it is its
+    # own family, Holm-adjusted within itself
+    nli_ft = [
+        compare("NLI-FT(hybrid) - NLI(hybrid)", pq["o3ft_hybrid"], pq["o3_hybrid"]),
+        compare("NLI-FT(hybrid) - frozen 4B", pq["o3ft_hybrid"], pq["qwen4b"]),
+        compare("NLI-FT(BM25) - NLI(BM25), both dev-selected", pq["bm25_ft"], pq["bm25_zs"]),
+    ]
+    holm(nli_ft)
+    stats["comparisons"]["nli_ft"] = nli_ft
+    stats["comparisons"]["nli_ft_descriptive"] = [
+        compare("NLI-FT(hybrid) - hybrid", pq["o3ft_hybrid"], pq["hybrid"]),
+        compare("NLI-FT(hybrid) - T2R", pq["o3ft_hybrid"], pq["t2r"]),
+        compare("NLI-FT(hybrid) - BM25", pq["o3ft_hybrid"], pq["bm25"]),
+        compare("NLI-FT(BM25) - BM25", pq["bm25_ft"], pq["bm25"]),
+        compare("NLI(BM25, dev-selected) - BM25", pq["bm25_zs"], pq["bm25"]),
+    ]
+
     # minimum detectable effect (paired, 80% power, two-sided alpha .05)
     def mde(pa: dict, pb: dict) -> float:
         na, nb = need_scores(pa), need_scores(pb)
@@ -219,6 +243,18 @@ def main() -> None:
     op = json.loads((RM / "runs/opinion/mams_acsa_test_pairs.json").read_text())
     stats["opinion_test"] = {k: op[k] for k in ("micro", "macro_f1", "gold_pairs",
                                                 "pred_pairs", "coverage", "per_label")}
+    for key, rel in (("opinion_ft_test", "mams_acsa_test_pairs.json"),
+                     ("opinion_ft_test_t095", "mams_acsa_test_pairs_t095.json"),
+                     ("opinion_ft_dev", "mams_acsa_dev_pairs.json")):
+        o = json.loads((RM / "runs_ft/opinion_ft" / rel).read_text())
+        stats[key] = {k: o[k] for k in ("micro", "macro_f1", "gold_pairs", "pred_pairs",
+                                        "coverage", "threshold") if k in o}
+    stats["nli_ft_eval"] = json.loads((RM / "runs_ft/eval/nli_ft_eval.json").read_text())
+    stats["nli_ft_eval"]["bm25_pool"] = {
+        k: {kk: vv for kk, vv in v.items() if kk != "dev_curves"}
+        for k, v in stats["nli_ft_eval"]["bm25_pool"].items()}
+    stats["nli_ft_training"] = json.loads((RM / "runs_ft/nli_v1/finetune_meta.json").read_text())
+    stats["rr06ft_score_stats_dev"] = json.loads((RM / "runs_ft/b5_ft/score_stats_dev.json").read_text())
 
     (OUT / "stats.json").write_text(json.dumps(stats, indent=2), encoding="utf-8")
 
@@ -227,7 +263,7 @@ def main() -> None:
     for k, v in stats["macro"].items():
         lines.append(f"- {k}: " + ", ".join(f"{m}={v.get(m)}" for m in METRICS if m in v))
     lines += ["", "## Seeds", json.dumps(stats["seeds"]), ""]
-    for fam in ("family", "descriptive"):
+    for fam in ("family", "descriptive", "nli_ft", "nli_ft_descriptive"):
         lines.append(f"## Comparisons ({fam})")
         for c in stats["comparisons"][fam]:
             extra = f" p_holm={c['p_holm']:.4f}" if "p_holm" in c else ""
@@ -236,6 +272,12 @@ def main() -> None:
                          f"W/T/L={c['win_tie_loss']} n={c['needs']}")
         lines.append("")
     lines += ["## MDE", json.dumps(stats["mde"]), "", "## dev grid", json.dumps(stats["dev_grid"])]
+    lines += ["", "## Fine-tuned NLI (D-027)",
+              "opinion F1 test @0.5: " + json.dumps(stats["opinion_ft_test"]["micro"]),
+              "opinion F1 test @0.95 (dev-chosen): " + json.dumps(stats["opinion_ft_test_t095"]["micro"]),
+              "eval: " + json.dumps({k: v for k, v in stats["nli_ft_eval"].items()
+                                     if k in ("bm25_pool", "hybrid_dev_lambda1", "diagnostics_test",
+                                              "grid_stats_test", "nli_training_set")})]
     (OUT / "stats.md").write_text("\n".join(lines), encoding="utf-8")
     print("\n".join(lines))
 

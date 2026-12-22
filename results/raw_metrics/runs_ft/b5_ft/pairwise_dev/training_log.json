@@ -1,0 +1,32 @@
+[
+ {
+  "step": 10,
+  "train_loss": 0.9652,
+  "val_group_loss": 0.8135
+ },
+ {
+  "step": 20,
+  "train_loss": 1.2743,
+  "val_group_loss": 0.6323
+ },
+ {
+  "step": 30,
+  "train_loss": 1.4538,
+  "val_group_loss": 0.7485
+ },
+ {
+  "step": 40,
+  "train_loss": 0.3947,
+  "val_group_loss": 0.31
+ },
+ {
+  "step": 50,
+  "train_loss": 0.2595,
+  "val_group_loss": 0.3001
+ },
+ {
+  "step": 60,
+  "train_loss": 1.2219,
+  "val_group_loss": 0.3886
+ }
+]

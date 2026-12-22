@@ -1,0 +1,10 @@
+{
+  "steps": 60,
+  "loss": "pairwise",
+  "train_pairs": 960,
+  "val_pairs": 40,
+  "val_loss_final": 0.3886,
+  "yes_id": 9454,
+  "no_id": 2753,
+  "wall_sec": 1675.4
+}

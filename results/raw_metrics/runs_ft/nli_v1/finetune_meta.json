@@ -1,0 +1,15 @@
+{
+  "steps": 1474,
+  "epochs": 1,
+  "final_val_loss": 0.1631,
+  "final_val_acc": 0.9355,
+  "train_examples": 94297,
+  "val_examples": 4963,
+  "wall_sec": 298.8,
+  "label_map": {
+    "contradiction": 0,
+    "entailment": 1,
+    "neutral": 2
+  },
+  "source": "mams_acsa train split only"
+}

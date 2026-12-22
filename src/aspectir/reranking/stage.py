@@ -2,7 +2,8 @@
 
 Pipeline: first-stage run (BM25/dense/hybrid, top-100) → per-query constraint
 scores from cached doc×(aspect,polarity) NLI grid → aggregation (mean/product/
-min configurable, dev-selected) → S_final = (1-λ)·norm(IR) + λ·norm(C).
+min configurable, dev-selected) → S_final = (1-λ)·norm(IR) + λ·norm(C), with
+norm = min–max (default) or raw.
 
 The natural-language track parses constraints from query text with the
 deterministic parser; parse failures fall back to UNCHANGED first-stage
@@ -35,6 +36,7 @@ class RerankStageResult:
     lambda_: float = 0.5
     agg: str = "mean"
     fixture_grade: bool = False
+    normalization: str = "minmax"
 
 
 def constraint_scores(
@@ -69,11 +71,12 @@ def rerank_stage(
     agg: Agg = "mean",
     track: Literal["natural_language", "structured_input"] = "natural_language",
     top_k: int = 100,
+    normalization: Literal["minmax", "raw"] = "minmax",
 ) -> RerankStageResult:
     if not (0.0 <= lam <= 1.0):
         raise ConfigError("lambda must be in [0,1]")
     result = RerankStageResult(run={}, lambda_=lam, agg=agg, track=track,
-                               fixture_grade=grid.fixture_grade)
+                               fixture_grade=grid.fixture_grade, normalization=normalization)
     queries_by_id = {q.query_id: q for q in queries}
 
     for qid, scores in first_stage_run.items():
@@ -96,7 +99,7 @@ def rerank_stage(
             doc: constraint_scores(doc, constraints, grid, list(lexicon.aspects), agg)
             for doc in pool
         }
-        result.run[qid] = fuse(pool, doc_op, lam=lam, agg=agg)
+        result.run[qid] = fuse(pool, doc_op, lam=lam, agg=agg, normalization=normalization)
     return result
 
 
@@ -115,5 +118,6 @@ def evaluate_rerank(result: RerankStageResult, qrels: dict[str, dict[str, int]],
     out["track"] = result.track
     out["lambda"] = result.lambda_
     out["aggregation"] = result.agg
+    out["normalization"] = result.normalization
     out["fixture_grade"] = result.fixture_grade
     return out

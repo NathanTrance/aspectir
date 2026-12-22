@@ -1,0 +1,154 @@
+{
+  "micro": {
+    "p": 0.2016,
+    "r": 0.8457,
+    "f1": 0.3256
+  },
+  "macro_f1": 0.3691,
+  "gold_pairs": 901,
+  "pred_pairs": 3779,
+  "support_docs": 400,
+  "coverage": 1.0,
+  "per_label": {
+    "ambience|negative": {
+      "p": 0.381,
+      "r": 0.8421,
+      "f1": 0.5246
+    },
+    "ambience|neutral": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "ambience|positive": {
+      "p": 0.1714,
+      "r": 0.9231,
+      "f1": 0.2892
+    },
+    "drinks|negative": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "drinks|neutral": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "drinks|positive": {
+      "p": 0.0,
+      "r": 0.0,
+      "f1": 0.0
+    },
+    "food|negative": {
+      "p": 0.55,
+      "r": 0.5946,
+      "f1": 0.5714
+    },
+    "food|neutral": {
+      "p": 0.5038,
+      "r": 0.8354,
+      "f1": 0.6286
+    },
+    "food|positive": {
+      "p": 0.6967,
+      "r": 0.8854,
+      "f1": 0.7798
+    },
+    "menu|negative": {
+      "p": 0.2,
+      "r": 0.25,
+      "f1": 0.2222
+    },
+    "menu|neutral": {
+      "p": 0.1402,
+      "r": 0.8833,
+      "f1": 0.242
+    },
+    "menu|positive": {
+      "p": 0.5263,
+      "r": 0.8333,
+      "f1": 0.6452
+    },
+    "miscellaneous|negative": {
+      "p": 0.2449,
+      "r": 0.5455,
+      "f1": 0.338
+    },
+    "miscellaneous|neutral": {
+      "p": 0.241,
+      "r": 0.8409,
+      "f1": 0.3747
+    },
+    "miscellaneous|positive": {
+      "p": 0.3333,
+      "r": 0.7692,
+      "f1": 0.4651
+    },
+    "place|negative": {
+      "p": 0.4444,
+      "r": 0.7273,
+      "f1": 0.5517
+    },
+    "place|neutral": {
+      "p": 0.1253,
+      "r": 0.9574,
+      "f1": 0.2217
+    },
+    "place|positive": {
+      "p": 0.5,
+      "r": 0.6667,
+      "f1": 0.5714
+    },
+    "price|negative": {
+      "p": 0.2759,
+      "r": 0.6667,
+      "f1": 0.3902
+    },
+    "price|neutral": {
+      "p": 0.0444,
+      "r": 1.0,
+      "f1": 0.0851
+    },
+    "price|positive": {
+      "p": 0.3125,
+      "r": 1.0,
+      "f1": 0.4762
+    },
+    "service|negative": {
+      "p": 0.3511,
+      "r": 0.9706,
+      "f1": 0.5156
+    },
+    "service|neutral": {
+      "p": 0.0331,
+      "r": 0.6429,
+      "f1": 0.0629
+    },
+    "service|positive": {
+      "p": 0.4333,
+      "r": 0.8667,
+      "f1": 0.5778
+    },
+    "staff|negative": {
+      "p": 0.6307,
+      "r": 0.9823,
+      "f1": 0.7682
+    },
+    "staff|neutral": {
+      "p": 0.012,
+      "r": 0.2,
+      "f1": 0.0226
+    },
+    "staff|positive": {
+      "p": 0.5,
+      "r": 0.8913,
+      "f1": 0.6406
+    }
+  },
+  "slices": {},
+  "split": "test",
+  "dataset": "mams_acsa",
+  "threshold": 0.5,
+  "model_dir": "runs_ft/nli_v1"
+}

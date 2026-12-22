@@ -630,6 +630,8 @@ def cmd_rerank_qwen(args, cfg: AspectIRConfig) -> int:
         query_texts={q.query_id: q.text for q in queries},
         doc_texts={d.doc_id: d.text for d in docs},
         top_k=args.top_k, device=args.device, batch_size=args.batch_size,
+        adapter_dir=args.adapter,
+        dtype=args.dtype,
     )
     run = {qid: sorted(s.items(), key=lambda kv: (-kv[1], kv[0])) for qid, s in result.scores.items()}
 
@@ -641,7 +643,7 @@ def cmd_rerank_qwen(args, cfg: AspectIRConfig) -> int:
         qrels_map.setdefault(qid, {})[did] = rel
     m = evaluate_run({qid: dict(s) for qid, s in result.scores.items()}, qrels_map,
                      ks=(10, min(100, len(docs))))
-    name = f"qwen-rerank-{Path(model_dir).name}-{args.split}"
+    name = f"qwen-rerank-{Path(model_dir).name}" + ("-ft" if args.adapter else "") + f"-{args.split}"
     out = Path(args.out) if args.out else Path(cfg.runs_dir) / "qwen_rerank" / Path(model_dir).name / args.split
     out.mkdir(parents=True, exist_ok=True)
     write_trec_run(out / "run.trec", run, tag=name)
@@ -672,7 +674,8 @@ def cmd_rerank(args, cfg: AspectIRConfig) -> int:
         log.warning("FIXTURE-GRADE opinion grid — results are not real evidence")
     result = rerank_stage(first_stage_run=first, queries=queries, grid=grid,
                           lexicon=lexicon, lam=args.lam, agg=args.agg,
-                          track=args.track)  # type: ignore[arg-type]
+                          track=args.track,  # type: ignore[arg-type]
+                          normalization=getattr(args, "normalization", "minmax"))
     qrels_map: dict[str, dict[str, int]] = {}
     for qid, did, rel in qrels:
         qrels_map.setdefault(qid, {})[did] = rel
@@ -680,7 +683,8 @@ def cmd_rerank(args, cfg: AspectIRConfig) -> int:
     out = Path(args.out) if args.out else Path(cfg.runs_dir) / "rerank" / f"{dataset}_{args.split}_lam{args.lam}_{args.agg}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(payload, indent=2), encoding="utf-8")
-    log.info("rerank(%s lam=%.2f agg=%s): ndcg@10=%.4f parse_failures=%d -> %s",
-             args.track, args.lam, args.agg, payload["macro"].get("ndcg@10", 0.0),
+    log.info("rerank(%s lam=%.2f agg=%s norm=%s): ndcg@10=%.4f parse_failures=%d -> %s",
+             args.track, args.lam, args.agg, payload["normalization"],
+             payload["macro"].get("ndcg@10", 0.0),
              payload["parse_failures"], out)
     return 0

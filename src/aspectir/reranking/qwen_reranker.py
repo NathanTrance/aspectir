@@ -38,18 +38,26 @@ class QwenReranker:
     """Local cross-encoder; CPU or GPU via `device`."""
 
     def __init__(self, model_dir: str | Path, *, device: str = "cpu",
-                 max_length: int = 512, batch_size: int = 16):
+                 max_length: int = 512, batch_size: int = 16,
+                 adapter_dir: str | Path | None = None, dtype: str = "auto"):
         import torch
         from transformers import AutoModelForCausalLM, AutoTokenizer
 
         self.torch = torch
         self.model_dir = str(model_dir)
         self._tok = AutoTokenizer.from_pretrained(model_dir, local_files_only=True, padding_side="left")
-        self._model = (
-            AutoModelForCausalLM.from_pretrained(model_dir, local_files_only=True, torch_dtype="auto")
-            .to(device)
-            .eval()
-        )
+        dtypes = {"auto": "auto", "float16": torch.float16, "float32": torch.float32,
+                  "bfloat16": torch.bfloat16}
+        if dtype not in dtypes:
+            raise ValueError(f"unknown dtype: {dtype}")
+        base = AutoModelForCausalLM.from_pretrained(model_dir, local_files_only=True,
+                                                    torch_dtype=dtypes[dtype])
+        if adapter_dir is not None:  # fine-tuned LoRA reranker (D-028)
+            from peft import PeftModel
+
+            base = PeftModel.from_pretrained(base, str(adapter_dir), local_files_only=True)
+        self.adapter_dir = str(adapter_dir) if adapter_dir else None
+        self._model = base.to(device).eval()
         self.device = device
         self.max_length = max_length
         self.batch_size = batch_size
@@ -93,9 +101,12 @@ def rerank_run(
     instruction: str = DEFAULT_INSTRUCTION,
     device: str = "cpu",
     batch_size: int = 16,
+    adapter_dir: str | Path | None = None,
+    dtype: str = "auto",
 ) -> RerankScores:
     """Rerank top-k pools of a first-stage run with P(Yes) scoring."""
-    rr = QwenReranker(model_dir, device=device, batch_size=batch_size)
+    rr = QwenReranker(model_dir, device=device, batch_size=batch_size,
+                      adapter_dir=adapter_dir, dtype=dtype)
     out: dict[str, dict[str, float]] = {}
     pairs_q: list[str] = []
     pairs_d: list[str] = []

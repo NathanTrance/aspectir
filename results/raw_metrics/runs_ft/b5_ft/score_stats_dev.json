@@ -1,0 +1,44 @@
+{
+  "pointwise": {
+    "pairs": 19800,
+    "queries": 198,
+    "quantiles": {
+      "p05": 0.0051,
+      "p25": 0.0667,
+      "p50": 0.324,
+      "p75": 0.6653,
+      "p95": 0.9054
+    },
+    "share_ge_0.99": 0.0,
+    "queries_top10_all_ge_0.999": 0,
+    "median_distinct_scores_in_top10": 10.0,
+    "median_pool_spread_max_minus_min": 0.9496,
+    "median_top10_spread": 0.1118,
+    "top1_score_quantiles": {
+      "p05": 0.7655,
+      "p50": 0.9525,
+      "p95": 0.9791
+    }
+  },
+  "pairwise": {
+    "pairs": 19800,
+    "queries": 198,
+    "quantiles": {
+      "p05": 0.0907,
+      "p25": 0.853,
+      "p50": 0.9978,
+      "p75": 0.9998,
+      "p95": 1.0
+    },
+    "share_ge_0.99": 0.6012,
+    "queries_top10_all_ge_0.999": 197,
+    "median_distinct_scores_in_top10": 9.0,
+    "median_pool_spread_max_minus_min": 0.9686,
+    "median_top10_spread": 0.0001,
+    "top1_score_quantiles": {
+      "p05": 0.9999,
+      "p50": 1.0,
+      "p95": 1.0
+    }
+  }
+}

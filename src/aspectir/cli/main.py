@@ -94,6 +94,8 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--grid", default=None, help="DocOpinionScores json")
     sp.add_argument("--lam", type=float, default=0.5)
     sp.add_argument("--agg", choices=["mean", "product", "min"], default="mean")
+    sp.add_argument("--normalization", choices=["minmax", "raw"], default="minmax",
+                    help="score normalization before fusion (raw for fine-tuned NLI scores)")
     sp.add_argument("--track", choices=["natural_language", "structured_input"],
                     default="natural_language")
     sp.add_argument("--out", default=None)
@@ -106,6 +108,9 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--top-k", type=int, default=100)
     sp.add_argument("--device", default="cpu")
     sp.add_argument("--batch-size", type=int, default=16)
+    sp.add_argument("--adapter", default=None, help="LoRA adapter dir (fine-tuned reranker, D-028)")
+    sp.add_argument("--dtype", choices=["auto", "float16", "float32", "bfloat16"], default="auto",
+                    help="weight dtype (use float32/float16 on GPUs without bfloat16)")
     sp.add_argument("--out", default=None)
     return p
 

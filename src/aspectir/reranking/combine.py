@@ -1,9 +1,11 @@
 """Score fusion for opinion-aware reranking (PROJECT_SPEC §8).
 
-S_final = (1 - lambda) * norm(IR) + lambda * C, where C aggregates per
+S_final = (1 - lambda) * norm(IR) + lambda * norm(C), where C aggregates per
 constraint entailment scores with mean / product / min. Normalization is
-min–max within the candidate pool with a constant-score guard; ties break by
-doc_id deterministically.
+min–max within the candidate pool with a constant-score guard (default), or
+"raw" (scores used as they are; needed when the opinion scores are
+over-confident, e.g. after NLI fine-tuning, D-027). Ties break by doc_id
+deterministically.
 """
 
 from __future__ import annotations
@@ -11,6 +13,7 @@ from __future__ import annotations
 from typing import Iterable, Literal, Sequence
 
 Agg = Literal["mean", "product", "min"]
+Norm = Literal["minmax", "raw"]
 
 
 def minmax(scores: dict[str, float]) -> dict[str, float]:
@@ -41,11 +44,14 @@ def fuse(
     *,
     lam: float,
     agg: Agg = "mean",
+    normalization: Norm = "minmax",
 ) -> dict[str, float]:
     if not (0.0 <= lam <= 1.0):
         raise ValueError("lambda must be in [0, 1]")
-    n_ir = minmax(ir_scores)
-    n_op = minmax(opinion_scores)
+    if normalization not in ("minmax", "raw"):
+        raise ValueError(f"unknown normalization: {normalization}")
+    n_ir = ir_scores if normalization == "raw" else minmax(ir_scores)
+    n_op = opinion_scores if normalization == "raw" else minmax(opinion_scores)
     fused = {
         doc: (1 - lam) * n_ir.get(doc, 0.0) + lam * n_op.get(doc, 0.0)
         for doc in set(ir_scores) | set(opinion_scores)
