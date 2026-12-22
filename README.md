@@ -6,8 +6,9 @@ constraint (food positive **and** service negative), not just sentences about
 food and service.
 
 - **Report:** `paper/aspectir/` (ACL format, `bash compile.sh`); markdown mirror in `docs/report.md`.
-- **Slides:** `Progress_Report_AspectIR.pptx` (full progress report, `scripts/build_slides.py`) and
-  `Progress_Update_5min.pptx` (5-minute update, `scripts/build_slides_short.py`).
+- **Slides:** `Progress_Report_AspectIR.pptx` (19-slide final presentation, `scripts/build_slides.py`) and
+  `Progress_Update_5min.pptx` (short version, `scripts/build_slides_short.py`); outline and likely
+  questions in `docs/slides_outline.md`.
 - **Demo:** `demo/solr/` serves the pipeline from Apache Solr: keyword AND, BM25, and BM25
   re-ranked by the original and the fine-tuned NLI scores, side by side.
 

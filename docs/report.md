@@ -356,7 +356,7 @@ Label-typed hard negatives hurt on the primary corpus, and fine-tuned adapters t
 - **Template defect and baseline protocol.**
   - 27 test queries, and 53 train queries, carry the "praising" defect.
   - The frozen Qwen3 baselines ran through a sentence-transformers loader that may add the query instruction on top of ours (D-021).
-- **Label-derived relevance.** No human agreement figure yet; the audit sheet is `docs/review/qrel_audit_sheet.csv`.
+- **Label-derived relevance.** No human agreement figure yet; the audit sheet is `docs/review/qrel_audit_sheet.csv`. The labels also contain errors: MAMS marks "The staff were friendly, but the food just wasn't that great." as staff negative and food positive.
 - **Replication breadth.**
   - One primary corpus.
   - The rest16 replication is single-seed.

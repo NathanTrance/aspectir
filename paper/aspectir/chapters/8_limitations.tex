@@ -8,7 +8,7 @@ Needs are enumerated per split from a finite signature space, so development and
 One query template misstates the polarity of 27 test queries (Section~\ref{sec:task}). The defect affects every system equally, and all primary results hold without those queries, but it also entered training through 53 train queries. Separately, the frozen Qwen3-Embedding baselines were run through a sentence-transformers loader that may add the model's query instruction on top of ours, whereas the trained adapters use only our prefix. Comparisons within one candidate pool are unaffected.
 
 \paragraph{Label-derived relevance.}
-Relevance comes from ABSA annotations, not from human relevance judgments. A sentence with an unannotated opinion counts as non-relevant even when it satisfies the constraint. An audit sheet for a human agreement study is prepared but not yet completed, so we report no agreement figure.
+Relevance comes from ABSA annotations, not from human relevance judgments. A sentence with an unannotated opinion counts as non-relevant even when it satisfies the constraint. The labels also contain errors: MAMS marks ``The staff were friendly, but the food just wasn't that great.'' as staff negative and food positive. An audit sheet for a human agreement study is prepared but not yet completed, so we report no agreement figure.
 
 \paragraph{Replication breadth.}
 The negative-sampling effect is replicated across three seeds, a 4$\times$ budget and a 4B backbone, but on a single primary corpus. The second-corpus replication uses one seed and points the other way. Training budgets are small by design (64 steps); we claim only matched-budget comparisons. The transfer and paraphrase numbers come from single runs.
