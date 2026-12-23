@@ -255,9 +255,41 @@ def data_labels(plot, size=12, fmt='0.000'):
     dl.font.color.rgb = INK
     dl.position = XL_LABEL_POSITION.OUTSIDE_END
 
+# =============== 2a. General topic (placed right after the title) ===============
+s = new_slide("The web is full of opinions, but search looks for topics",
+    "Let's start with the bigger picture. People go to the web for facts, but also for other people's opinions. Before we choose a "
+    "restaurant, we want to know if the service is good. Before we buy a laptop, we ask if the battery lasts. And a business wants to know "
+    "what its customers complain about. The answers are already out there, in reviews. The hard part is finding them. "
+    "Two areas of web mining each solve half of this. Information retrieval, the technology behind search engines, finds text about a "
+    "topic, but it doesn't check what the text says about it. Opinion mining finds what people feel, but it labels text; it doesn't "
+    "search. Our project is in the middle: opinion search. Let me show you why we need it.")
+drop_body(s)
+general_id = list(sldIdLst)[-1]
+text(s, 0.6, 1.25, 5.6, 0.45, "People ask the web for opinions", size=20, bold=True, color=NAVY)
+for i, (who, ask) in enumerate([("Choosing a restaurant", "“Is the service good?”"),
+                                ("Buying a laptop", "“Does the battery last?”"),
+                                ("Running a business", "“What do customers complain about?”")]):
+    y = 1.95 + i * 1.4
+    box(s, 0.6, y, 5.5, 1.2, fill=TINT, line=None)
+    text(s, 0.8, y + 0.12, 5.1, 0.4, who, size=15, color=QUIET)
+    text(s, 0.8, y + 0.52, 5.1, 0.55, ask, size=20, bold=True, color=NAVY)
+def circle(x, color):
+    c = s.shapes.add_shape(MSO_SHAPE.OVAL, Inches(x), Inches(1.75), Inches(3.9), Inches(3.9))
+    c.fill.solid(); c.fill.fore_color.rgb = color; c.shadow.inherit = False
+    c.line.color.rgb = color; c.line.width = Pt(1.5)
+    clr = c.fill._xPr.find(qn("a:solidFill"))[0]
+    etree.SubElement(clr, qn("a:alpha")).set("val", "22000")
+circle(6.65, NAVY)
+circle(9.0, FT)
+text(s, 6.6, 1.25, 6.3, 0.45, "Two areas of web mining, half an answer each", size=20, bold=True, color=NAVY)
+text(s, 6.85, 2.95, 2.15, 1.5, ["**Information retrieval**", "finds text about a topic"], size=16, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+text(s, 10.6, 2.95, 2.15, 1.5, ["**Opinion mining**", "finds what people feel"], size=16, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+text(s, 9.03, 2.95, 1.5, 1.5, "Opinion search", size=18, bold=True, color=RED, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+text(s, 6.6, 5.75, 6.3, 0.45, "Our project: find the sentences that say what you asked for", size=16, color=INK, align=PP_ALIGN.CENTER)
+
 # =============== 2b. Why it matters (placed before the contents slide) ===============
 s = new_slide("Keyword search finds the words, not the opinion",
-    "Imagine you are choosing a restaurant for a client dinner. There are hundreds of reviews, and you care about two things:"
+    "Take the restaurant. Imagine you are choosing a restaurant for a client dinner. There are hundreds of reviews, and you care about two things:"
     " the food and the service. A star rating mixes everything into one number, so you search. This is a real result from our"
     " test reviews. We searched \"great food but poor service\" with BM25, the standard keyword ranking in Solr. The first "
     "result complains about the service but never praises the food. The second praises the decor. The third says the service "
@@ -905,9 +937,11 @@ checklist(0.6, done, "✓", RGBColor(0x2E, 0x7D, 0x32))
 text(s, 7.0, 1.2, 6, 0.45, "Next", size=20, bold=True, color=NAVY)
 checklist(7.0, remaining, "→", NAVY)
 
-# ---- "why" slide goes second, before the contents ----
+# ---- general topic, then the "why" slide, before the contents ----
 sldIdLst.remove(why_id)
 sldIdLst.insert(1, why_id)
+sldIdLst.remove(general_id)
+sldIdLst.insert(1, general_id)
 
 # ---- move thank-you slide to the end ----
 [sl for sl in prs.slides if sl.slide_id == thanks_id.id][0].notes_slide.notes_text_frame.text = (

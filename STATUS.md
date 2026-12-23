@@ -35,7 +35,7 @@
 ## Packaging handoff
 
 - `paper/aspectir/` — ACL-format report (authoritative); `docs/report.md` mirrors it
-- `docs/slides_outline.md` — map of the 21-slide deck (paper refs + likely questions)
+- `docs/slides_outline.md` — map of the 22-slide deck (paper refs + likely questions)
 - `Progress_Update_5min.pptx` — 5-minute update (`scripts/build_slides_short.py`)
 - `demo/solr/` — Apache Solr demo + Solr-backed evaluation (D-026, D-029: both NLI scorers; test AND 0.000, BM25 0.141, original 0.301, fine-tuned 0.423); start with `demo/solr/start_demo.ps1 -SolrDir <solr-10.1.0>`
 - `scripts/eval_nli_ft.py` — re-verifies the fine-tuned scorer from its cached grids (`results/raw_metrics/runs_ft/`); `scripts/eval_ft_pools.py` does the same for the hybrid and T1 pools, paired flip and ACOS
