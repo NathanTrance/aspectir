@@ -246,7 +246,7 @@ s = new_slide("Results: the opinion check gives the biggest gain",
 cats = ["BM25", "Dense retriever (0.6B)", "Hybrid (BM25 + dense)", "Frozen 4B embedding model",
         "Hybrid + opinion check", "Fine-tuned 0.6B + opinion check", "Hybrid + fine-tuned check",
         "Fine-tuned 0.6B + fine-tuned check"]
-vals = [0.1670, 0.2215, 0.2516, 0.2685, 0.2986, 0.3102, 0.4615, 0.4955]
+vals = [0.1670, 0.2215, 0.2516, 0.2685, 0.2986, 0.3102, 0.4615, 0.4954721]
 cd = CategoryChartData(); cd.categories = cats; cd.add_series("Test nDCG@10", vals)
 gf = s.shapes.add_chart(XL_CHART_TYPE.BAR_CLUSTERED, Inches(0.5), Inches(1.2), Inches(8.2), Inches(5.0), cd)
 ch = gf.chart

@@ -52,14 +52,13 @@ t1, t2 = [sh for sh in slides[0].shapes if sh.has_text_frame and sh.text_frame.t
 set_runs(t1, ["Aspect-sentiment opinion retrieval"])
 set_runs(t2, ["Final presentation — Web Mining", "Group 1"])
 slides[0].notes_slide.notes_text_frame.text = (
-    "Hello everyone. This is our Web Mining final presentation: finding review sentences that satisfy aspect and "
-    "sentiment constraints, such as \"great food but poor service\". We cover the problem, the benchmark, the system "
-    "and its query parser, the results, how we fine-tuned the reranker, a live Apache Solr demo, the limits and the next steps.")
+    "Hello everyone, we are Group 1. Our project is about searching reviews by opinion. Not just \"find reviews about food\", "
+    "but \"find reviews that say the food is great and the service is poor\".")
 
 # ---- contents slide ----
 body = [sh for sh in slides[1].shapes if sh.is_placeholder and sh.placeholder_format.idx == 13][0]
-items = ["Problem and benchmark", "System and query parser", "Results",
-         "Fine-tuning the reranker", "Apache Solr demo", "Limits and next steps"]
+items = ["The problem", "Benchmark, system and query parser", "Results and fine-tuning",
+         "Limits", "Live demo on Apache Solr", "Takeaways and next steps"]
 tf = body.text_frame
 for p, text in zip(tf.paragraphs, items):
     p.runs[0].text = text
@@ -70,8 +69,8 @@ for text in items[len(tf.paragraphs):]:
     tf._txBody.append(np_)
     tf.paragraphs[-1].runs[0].text = text
 slides[1].notes_slide.notes_text_frame.text = (
-    "Outline: the problem and our benchmark, the system and its query parser, the results, fine-tuning the reranker, "
-    "the Solr demo, and finally the limits and next steps.")
+    "Here is the plan. I'll define the problem first. Then we'll show the benchmark and the system, the results, and the "
+    "limits. After that I'll run the system live on Apache Solr, and finish with our takeaways.")
 
 # ---- delete every other template slide except title, contents, thank-you ----
 keep = {0, 1, 17}
@@ -256,12 +255,50 @@ def data_labels(plot, size=12, fmt='0.000'):
     dl.font.color.rgb = INK
     dl.position = XL_LABEL_POSITION.OUTSIDE_END
 
+# =============== 2b. Why it matters (placed before the contents slide) ===============
+s = new_slide("Keyword search finds the words, not the opinion",
+    "Imagine you are choosing a restaurant for a client dinner. There are hundreds of reviews, and you care about two things:"
+    " the food and the service. A star rating mixes everything into one number, so you search. This is a real result from our"
+    " test reviews. We searched \"great food but poor service\" with BM25, the standard keyword ranking in Solr. The first "
+    "result complains about the service but never praises the food. The second praises the decor. The third says the service "
+    "was great, which is the opposite of what we asked. All three contain our words, and none of them is an answer. In the "
+    "top ten, only one is right, although ten right answers exist. Keyword search finds the words, not the opinion. A "
+    "restaurant owner has the same problem when looking for every complaint about service.")
+drop_body(s)
+why_id = list(sldIdLst)[-1]
+box(s, 0.6, 1.3, 7.6, 0.75, fill=WHITE, line=NAVY, lw=1.5)
+text(s, 0.75, 1.36, 7.3, 0.63, "Search:  “Great food but poor service”", size=20, bold=True, color=NAVY,
+     anchor=MSO_ANCHOR.MIDDLE)
+text(s, 0.6, 2.25, 7.6, 0.4, "Top 3 from Solr's BM25 on our test reviews", size=14, bold=True, color=QUIET)
+top3 = [("Since the service was so poor, we asked if they could offer any concessions - complimentary drinks?",
+         "✗ Poor service, but no praise for the food"),
+        ("great decor, unfortunately the worst service possible.", "✗ Praises the decor, not the food"),
+        ("He, however, gave great service even though he just brought our food since they didn't have a runner.",
+         "✗ Praises the service")]
+yy = 2.7
+for sent, verdict in top3:
+    box(s, 0.6, yy, 7.6, 1.15, fill=BAD, line=None)
+    text(s, 0.75, yy + 0.05, 7.3, 0.65, sent, size=15)
+    text(s, 0.75, yy + 0.73, 7.3, 0.38, verdict, size=14, bold=True, color=RED)
+    yy += 1.27
+text(s, 8.7, 1.2, 4.2, 1.1, "1 of 10", size=54, bold=True, color=RED)
+text(s, 8.7, 2.25, 4.2, 0.8, "BM25 results in the top 10 are right, though 10 right answers exist", size=16)
+for i, (head, rest) in enumerate([
+        ("Reviews are mixed", "One sentence can praise the food and criticise the service."),
+        ("Star ratings", "average those opinions into one number."),
+        ("Keyword search", "matches “great” and “poor”, but not what they describe.")]):
+    y = 3.3 + i * 1.08
+    text(s, 8.7, y, 4.2, 1.0, ["**" + head + "**", rest], size=16)
+
 # =============== 3. Problem ===============
 s = new_slide("The problem: search by opinion, not by topic",
-    "Tìm kiếm thông thường khớp chủ đề; nhưng người dùng muốn bằng chứng có đúng cảm xúc về đúng khía cạnh. "
-    "Với truy vấn 'great food but poor service', câu chỉ liên quan khi khen đồ ăn VÀ chê phục vụ. Ví dụ bên trái là minh họa: "
-    "câu thứ hai và câu thứ ba mỗi câu chỉ thỏa một ràng buộc – cả hai đều không liên quan. BM25 khớp từ, dense retriever học "
-    "độ liên quan chủ đề, nên không ai kiểm tra từng ràng buộc. Năm câu hỏi nghiên cứu đã đăng ký trước trong docs/experiment_protocol.md.")
+    "So this is our task. We read the query as a list of conditions: food positive, and service negative. A sentence is "
+    "relevant only if every condition holds. The first example is right: it praises the food and criticises the service. The "
+    "second is wrong, because the service is positive. The third is wrong, because it never mentions the food. We call these "
+    "partial matches, and they still count as wrong. On the right are the five research questions, which we fixed before "
+    "running the experiments. In short: where do existing search methods fail, does training on tricky wrong examples help, "
+    "does checking each opinion explicitly help, and does it work on other review collections? To answer them we first needed"
+    " a benchmark, and [name] will explain how we built it.")
 drop_body(s)
 text(s, 0.6, 1.2, 6.0, 0.4, "Query (illustrative)", size=13, color=QUIET, bold=True)
 q = box(s, 0.6, 1.6, 6.0, 0.75, fill=TINT, line=NAVY, lw=1.5)
@@ -297,9 +334,11 @@ for tag, qtext in rqs:
 
 # =============== 4. Benchmark ===============
 s = new_slide("A self-built benchmark from gold ABSA labels",
-    "Không có benchmark sẵn cho bài toán này, nên em tự dựng từ nhãn gold của MAMS-ACSA. Mỗi nhu cầu là một chữ ký ràng buộc, "
-    "ví dụ food+ & service−, sinh hai truy vấn mẫu; câu chỉ liên quan khi thỏa MỌI ràng buộc. Benchmark đóng băng bằng manifest và checksum "
-    "trước khi chạy test. Các tập ACOS dùng cho thí nghiệm chuyển miền. [Nguồn: docs/report.md §3, docs/data_card.md]")
+    "There was no benchmark for this task, so we built one from the gold labels of MAMS-ACSA. Each information need is a set "
+    "of constraints, for example food positive and service negative, and it becomes two template queries. A sentence is "
+    "relevant only if every constraint holds. We froze the benchmark with a manifest and checksums before running the test "
+    "set. The two ACOS collections are used for the transfer experiments. [Sources: docs/report.md section 3, "
+    "docs/data_card.md]")
 drop_body(s)
 steps = [("Gold labels", ["MAMS-ACSA aspect", "+ polarity per sentence"]),
          ("Signature", ["food+  &  service−", "typed constraint set"]),
@@ -327,9 +366,12 @@ text(s, 0.6, 4.85, 12.1, 1.0, [
 
 # =============== 5. Architecture ===============
 s = new_slide("System: retrieve by topic, rerank by opinion",
-    "Kiến trúc hai làn. Làn huấn luyện: từ nhãn gold dựng benchmark, đào hard negative (T1 lấy negative chủ đề – câu không nhắc khía cạnh được hỏi; T2 lấy mỗi loại vi phạm một câu), "
-    "huấn luyện LoRA cho Qwen3-Embedding. Làn truy vấn: first stage BM25 + dense gộp bằng RRF lấy top-100; "
-    "parser tách truy vấn thành ràng buộc; mô hình NLI nhỏ chấm từng giả thuyết; cuối cùng trộn điểm theo λ chọn trên dev.")
+    "The system has two lanes. The training lane, on top: from the gold labels we build the benchmark and mine hard "
+    "negatives. T1 takes topical negatives, sentences that do not mention the requested aspect; T2 takes one sentence per "
+    "type of violation. We use them to fine-tune Qwen3-Embedding with LoRA. The query lane, below: BM25 and the dense "
+    "retriever are merged with reciprocal rank fusion, which gives the top 100. The parser turns the query into constraints. "
+    "A small NLI model scores one statement per constraint, such as 'The food was good.' Finally we mix the retrieval and "
+    "opinion scores with a weight, lambda, chosen on dev.")
 drop_body(s)
 box(s, 0.45, 1.15, 12.45, 2.05, fill=RGBColor(0xF3, 0xF4, 0xF6), line=None)
 text(s, 0.6, 1.2, 6, 0.35, "BENCHMARK AND TRAINING", size=12, bold=True, color=QUIET)
@@ -362,10 +404,12 @@ text(s, cols[1] + 0.2, rc + bh / 2 - 0.36, 2.5, 0.3, "constraints", size=12, col
 
 # =============== 6. NLI design ===============
 s = new_slide("Key design fix: bind the hypothesis to the aspect",
-    "Một phát hiện thiết kế quan trọng. Với câu 'The food was delicious but the service was terrible', giả thuyết kiểu 'người viết có ý kiến tiêu cực về đồ ăn' "
-    "bị cảm xúc chung của câu lấn át và được entail 0,993 – sai hoàn toàn. Viết lại thành câu khẳng định gắn khía cạnh 'The food was bad.' thì chỉ còn 0,006. "
-    "Bộ giả thuyết decl-v2 chọn trên 120 câu dev (+22% pair-F1 so với decl-v1) rồi đóng băng. Điểm NLI được cache theo từng câu, không theo cặp truy vấn–câu. "
-    "[Nguồn: docs/report.md §4.3]")
+    "This was an important design finding. Take the sentence 'The food was delicious but the service was terrible.' If we ask"
+    " the model whether the reviewer has a negative opinion about food, it says yes with 0.993, which is wrong: the negative "
+    "mood of the whole sentence leaks in. If we ask with a plain statement about the aspect, 'The food was bad.', the score "
+    "falls to 0.006. We chose this wording on 120 dev sentences, where it raised pair F1 by 22 percent over the first "
+    "version, and then froze it. NLI scores are cached per sentence, not per query and sentence. [Source: docs/report.md "
+    "section 4.3]")
 drop_body(s)
 text(s, 0.6, 1.2, 12.1, 0.4, "Review sentence", size=13, color=QUIET, bold=True)
 box(s, 0.6, 1.6, 12.1, 0.7, fill=TINT, line=None)
@@ -431,8 +475,6 @@ text(s, 8.65, 4.2, 2.1, 0.9, "42%", size=34, bold=True, color=RED)
 text(s, 10.75, 4.3, 2.2, 0.9, "exact on 150 LLM-written paraphrases (dev)", size=13)
 text(s, 8.65, 5.2, 2.1, 0.9, "+0.044", size=34, bold=True, color=RED)
 text(s, 10.75, 5.3, 2.2, 0.9, "nDCG@10 that gold constraints would add", size=13)
-text(s, 0.6, 6.65, 12.3, 0.4, "src/aspectir/benchmark/parser.py · lexicon: src/aspectir/lexicons/restaurant.json",
-     size=12, color=QUIET)
 
 # =============== 7. Main result ===============
 s = new_slide("Opinion reranking carries the gain: 0.167 → 0.310 → 0.495",
@@ -447,7 +489,7 @@ drop_body(s)
 cats = ["T2 typed negatives", "Qwen3-Reranker-4B on hybrid", "BM25", "MiniLM dense", "Qwen3-Emb-0.6B frozen",
         "T1 topical negatives", "Hybrid BM25 + Qwen3 (RRF)", "Qwen3-Emb-4B frozen", "O3: hybrid + NLI rerank",
         "T2R: T1 + NLI rerank", "Hybrid + fine-tuned NLI", "T1 + fine-tuned NLI"]
-vals = [0.1572, 0.1580, 0.1670, 0.2117, 0.2215, 0.2377, 0.2516, 0.2685, 0.2986, 0.3102, 0.4615, 0.4955]
+vals = [0.1572, 0.1580, 0.1670, 0.2117, 0.2215, 0.2377, 0.2516, 0.2685, 0.2986, 0.3102, 0.4615, 0.4954721]
 cols_ = [RED, RED, GREY, GREY, GREY, GREY, GREY, DARK, NAVY, NAVY, FT, FT]
 cd = CategoryChartData(); cd.categories = cats; cd.add_series("Test nDCG@10", vals)
 gf = s.shapes.add_chart(XL_CHART_TYPE.BAR_CLUSTERED, Inches(0.5), Inches(1.15), Inches(8.4), Inches(5.6), cd)
@@ -505,7 +547,7 @@ text(s, 0.6, 5.45, 6.4, 1.3, [
     "Same 0.14B model, formula and parser; no dev or test label used"], size=14)
 cd = CategoryChartData(); cd.categories = ["BM25 pool", "Hybrid pool", "T1 pool"]
 cd.add_series("Off-the-shelf NLI", [0.2855, 0.2986, 0.3102])
-cd.add_series("Fine-tuned NLI", [0.4144, 0.4615, 0.4955])
+cd.add_series("Fine-tuned NLI", [0.4144, 0.4615, 0.4954721])
 gf = s.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(7.3), Inches(1.15), Inches(5.6), Inches(3.75), cd)
 ch = gf.chart; style_chart(ch, 12)
 ch.has_legend = True; ch.legend.include_in_layout = False
@@ -566,12 +608,15 @@ text(s, 7.2, 5.35, 5.7, 1.4, [
 
 # =============== 8. RQ2 ===============
 s = new_slide("RQ2: typed hard negatives lose at matched budget",
-    "Giả thuyết chính bị bác bỏ, và em báo cáo trung thực. Cùng truy vấn, cùng positive, cùng 64 bước, K=4. T1 lấy 4 negative điểm cao nhất "
-    "trong nhóm chủ đề – câu không nhắc khía cạnh nào được hỏi. T2 lấy mỗi loại vi phạm một câu: đảo cực, thỏa một phần, thay khía cạnh... "
-    "Ba seed đều cho T1 > T2, chênh +0,081 [0,049; 0,113]. Huấn luyện lâu gấp 4 lần và backbone 4B vẫn giữ khoảng cách; bỏ từng loại (A1–A3) chỉ cứu được chút ít. "
-    "T2 làm Recall@100 tụt xuống 0,51, thấp hơn cả mô hình đóng băng (0,64): không gian embedding bị méo toàn cục. Giải thích hợp lý nhất: một negative "
-    "gắn nhãn lại là câu liên quan của một nhu cầu lân cận, ví dụ câu thỏa một phần cho food+ & service− lại liên quan với food+. "
-    "Trên rest16 chiều đảo ngược nhưng không có ý nghĩa (−0,019, p = 0,18, một seed). [Nguồn: paper/aspectir/generated/stats.md]")
+    "Our main hypothesis was rejected, and we report that as it is. Both models get the same queries, the same positives, 64 "
+    "steps and four negatives. T1 uses the four highest-scoring topical negatives, sentences that mention none of the "
+    "requested aspects. T2 uses one negative per type of violation: flipped polarity, partial match, another aspect, and so "
+    "on. T1 wins on all three seeds, by 0.081, with an interval from 0.049 to 0.113. Four times more training and a 4B "
+    "backbone keep the gap, and dropping one negative type recovers only a little. T2 also pulls Recall at 100 down to 0.51, "
+    "below the untrained model at 0.64. The most likely reason: a negative for one need is often relevant to a neighbouring "
+    "need. A partial match for food positive and service negative is a right answer for food positive alone. On the second "
+    "restaurant corpus the order reverses, but the difference is not significant, and that is one seed. [Source: "
+    "paper/aspectir/generated/stats.md]")
 drop_body(s)
 cd = CategoryChartData(); cd.categories = ["seed 42", "seed 123", "seed 456"]
 cd.add_series("T1 topical (aspect-absent)", [0.2417, 0.2340, 0.2374])
@@ -670,11 +715,12 @@ text(s, 7.0, 4.9, 5.85, 1.2, "The LLM teacher sees only constraints and lexicon 
 
 # =============== 10b. Evaluation design ===============
 s = new_slide("Evaluation design: normal sizes, one known weakness",
-    "Về cỡ mẫu: 99 nhu cầu test là bình thường – các track TREC thường dùng khoảng 50 topic. Kho 400 câu mỗi split là nhỏ theo chuẩn IR, "
-    "nhưng đây là split chính thức của MAMS, phổ biến với benchmark dựng từ dữ liệu ABSA. Điểm yếu thật sự: nhu cầu được liệt kê riêng cho từng split, "
-    "nên dev và test dùng chung 78/99 chữ ký; λ được chọn trên truy vấn gần như trùng với test. Em đã đo giới hạn này: trên 21 chữ ký chưa thấy, "
-    "T2R chỉ hòa Qwen3-4B đóng băng (−0,001), trong khi trên chữ ký đã thấy hơn +0,053. Thiết kế chuẩn hơn là cross-validation 5-fold tách theo chữ ký, giống TREC: topic tuning và topic test tách rời "
-    "trên cùng một kho lớn hơn. Ước tính khoảng 3–4 giờ GPU. [Nguồn: docs/report.md §3.2, §6.7; src/aspectir/benchmark/build.py]")
+    "Is the test set too small? 99 test needs is normal: TREC tracks often use about 50 topics. 400 sentences per split is "
+    "small for information retrieval, but it is the official MAMS split. The real weakness is overlap: dev and test share 78 "
+    "of 99 constraint combinations, so lambda was chosen on queries very similar to the test ones. We measured the effect. On"
+    " the 21 unseen combinations, T2R only ties the frozen 4B model, minus 0.001; on the seen ones it leads by 0.053. A "
+    "better design is 5-fold cross-validation split by constraint combination, on one larger collection. We estimate 3 to 4 "
+    "GPU hours. [Sources: docs/report.md sections 3.2 and 6.7; src/aspectir/benchmark/build.py]")
 drop_body(s)
 table(s, 0.6, 1.3, 7.3, [
     ["Aspect", "This project", "Common practice"],
@@ -736,21 +782,49 @@ for p in tb.text_frame.paragraphs:
     bu = etree.SubElement(pPr, qn("a:buChar")); bu.set("char", "•")
     p.space_after = Pt(8)
 
-# =============== 11b. Solr demo ===============
+# =============== 11b. Demo guide, then Solr results ===============
+s = new_slide("Live demo: four ways to search the same reviews",
+    "Now let me show it running. The whole pipeline runs inside Apache Solr. We search the same test reviews in four ways. "
+    "Keyword AND needs every query word in one sentence. BM25 ranks by matching words. The last two take BM25's top 100 and "
+    "re-rank them by opinion, first with the original NLI model, then with the one we fine-tuned. We will try two queries. A "
+    "green tick means the sentence satisfies every condition, according to the gold labels. [Switch to the browser: "
+    "http://127.0.0.1:8000. The full demo script is in the presentation script document.]")
+drop_body(s)
+modes = [("Keyword AND", ["every query word", "must appear"], None, GREY),
+         ("BM25", ["ranks by", "matching words"], None, GREY),
+         ("BM25 + original NLI", ["re-ranks the top 100", "by opinion"], TINT, NAVY),
+         ("BM25 + fine-tuned NLI", ["same, with the model", "we trained"], GOOD, FT)]
+for i, (n, ls, fill, line) in enumerate(modes):
+    label_box(s, 0.6 + i * 3.1, 1.35, 2.85, 1.5, n, ls, fill=fill, line=line, lw=1.75, name_size=17, size=15)
+for i, (tag, q_, cond, watch) in enumerate([
+        ("1", "“Great food but poor service.”", "food +  AND  service −", "Two conditions: does the sentence satisfy both?"),
+        ("2", "“The waiter was rude.”", "staff −", "One condition: does the ranking find it in other words?")]):
+    y = 3.3 + i * 1.45
+    box(s, 0.6, y, 12.15, 1.2, fill=ROW, line=None)
+    c = s.shapes.add_shape(MSO_SHAPE.OVAL, Inches(0.85), Inches(y + 0.25), Inches(0.7), Inches(0.7))
+    c.fill.solid(); c.fill.fore_color.rgb = NAVY; c.line.fill.background(); c.shadow.inherit = False
+    c.text_frame.text = tag
+    r = c.text_frame.paragraphs[0].runs[0]; r.font.size = Pt(20); r.font.bold = True; r.font.color.rgb = WHITE
+    c.text_frame.paragraphs[0].alignment = PP_ALIGN.CENTER
+    text(s, 1.85, y + 0.12, 5.3, 0.5, q_, size=20, bold=True, color=NAVY)
+    text(s, 1.85, y + 0.65, 5.3, 0.45, cond, size=16, color=QUIET)
+    text(s, 7.4, y, 5.2, 1.2, watch, size=17, anchor=MSO_ANCHOR.MIDDLE)
+text(s, 0.6, 6.25, 12.15, 0.45, "On the page:  ✓ = the gold labels satisfy every condition   ·   ✗ = at least one condition fails",
+     size=15, color=QUIET)
+
 s = new_slide("Apache Solr demo: keyword AND vs BM25 vs opinion re-rank",
-    "To fit the course, the whole pipeline also runs on Apache Solr 10. We index the 800 dev and test sentences. Each sentence stores its text, "
-    "its gold labels for display, and 54 numbers: the NLI scores of the off-the-shelf and the fine-tuned model for every aspect and polarity. "
-    "So no model runs at query time. The page compares four columns. Keyword AND, Solr's mm equals 100 percent, finds nothing, because every query "
-    "word must appear in one sentence. BM25 ranks by words. The two right columns re-rank BM25's top 100 inside Solr, with the rerank query "
-    "parser and a function query over the score fields. For 'The waiter was rude.' BM25 gets 4 relevant sentences in the top 10, the "
-    "off-the-shelf NLI 7, and the fine-tuned NLI 10. On the full test set, with choices made on dev: 0.000, 0.141, 0.301 and 0.423 nDCG@10, "
-    "and Solr's own re-rank returns exactly the same top 10 as our Python code on all 198 queries. "
-    "[Sources: demo/solr/, D-026, D-029]")
+    "That was two queries. This is the whole test set, 198 queries. Keyword AND scores zero, BM25 0.141, the original NLI "
+    "0.301, and the fine-tuned one 0.423. No model runs at search time: each sentence is stored in Solr with its opinion "
+    "scores already computed, 54 numbers per sentence, and Solr's own re-rank query uses them. It returns the same top ten as"
+    " our Python code on all 198 queries. These numbers are lower than our best result, 0.495, because the demo starts from "
+    "Solr's BM25, not from our fine-tuned retriever. [If the live demo fails, tell the story from the screenshot. Sources: "
+    "demo/solr/, D-026, D-029]")
 drop_body(s)
 pic = s.shapes.add_picture(str(ROOT / "demo" / "solr" / "screenshot_waiter.png"), Inches(0.5), Inches(1.2), width=Inches(7.6))
 pic.line.color.rgb = GREY; pic.line.width = Pt(0.75)
 text(s, 0.5, 1.2 + 7.6 * 900 / 1600 + 0.08, 7.6, 0.6,
-     "“The waiter was rude.”  Relevant in the top 10: BM25 4 · off-the-shelf NLI 7 · fine-tuned NLI 10",
+     ["Relevant in the top 10 (BM25 · off-the-shelf NLI · fine-tuned NLI):",
+      "“The waiter was rude.”  **4 · 7 · 10**      “Great food but poor service.”  **1 · 6 · 6**"],
      size=13, color=QUIET)
 text(s, 8.45, 1.2, 4.45, 0.4, "Solr-backed evaluation (test)", size=15, bold=True, color=NAVY)
 table(s, 8.45, 1.65, 4.45, [
@@ -767,16 +841,18 @@ text(s, 8.45, 3.85, 4.45, 3.0, [
 
 # =============== 12. Takeaways ===============
 s = new_slide("Takeaways",
-    "Three messages. One: checking each constraint explicitly at rerank time matters more than model size. "
-    "Two: topical negatives train the retriever better than negatives typed by the violated constraint, at least on MAMS. "
-    "Three: training paid off where the constraint logic lives. Fine-tuning the retriever barely helped and transferred badly; "
-    "fine-tuning the small NLI checker added 0.16 to 0.19; fine-tuning a generic reranker made it worse. "
-    "The checker's extra gain is specific to MAMS; the off-the-shelf version is the one that travels.")
+    "Let me finish with three takeaways. One: the right signal beats a big model. A small retriever plus a small opinion "
+    "checker scores 0.310, against 0.269 for a 4-billion-parameter model. With the checker fine-tuned, it reaches 0.495. Two:"
+    " for training the retriever, simple wrong examples worked better than tricky ones. We expected the opposite. Three: "
+    "train the checker, not the retriever. Fine-tuning the retriever added only 0.020, which is not significant. Fine-tuning "
+    "the checker added 0.185. That extra gain holds on MAMS but not on the two other collections; there, the off-the-shelf "
+    "checker is the one to use. So, back to our first query, \"great food but poor service\": keyword search found one right "
+    "answer in the top ten. Checking each opinion found six.")
 drop_body(s)
 cards = [("1", "Right signal beats big model",
           "0.6B retriever + 0.14B NLI reranker: 0.310 vs frozen 4B 0.269; with the NLI fine-tuned, 0.495."),
          ("2", "Topical beats typed negatives",
-          "Typed negatives lose by 0.081 on MAMS (3 seeds, 4B too) and collapse recall; reversed but n.s. on rest16."),
+          "Tricky wrong examples lose by 0.081 on MAMS (3 seeds, 4B too) and hurt recall. Reversed, but not significant, on a second restaurant corpus."),
          ("3", "Train the checker, not the retriever",
           "Retriever fine-tuning: +0.020 and negative transfer. NLI fine-tuning: +0.185 on MAMS, no extra gain elsewhere. Generic reranker fine-tuning: worse.")]
 for i, (num, head, body_t) in enumerate(cards):
@@ -790,13 +866,16 @@ for i, (num, head, body_t) in enumerate(cards):
     text(s, x + 0.3, 2.75, 3.3, 1.0, head, size=20, bold=True, color=NAVY)
     text(s, x + 0.3, 3.8, 3.3, 2.1, body_t, size=15)
 
+text(s, 0.6, 6.15, 12.15, 0.6, "“Great food but poor service”, right answers in Solr's top 10:  keyword ranking **1**  →  opinion check **6**",
+     size=18, color=NAVY, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+
 # =============== 13. Progress & next steps ===============
 s = new_slide("What we did and what comes next",
-    "Done: the benchmark, more than ten systems, the negative-sampling study, transfer and paraphrase tests, the fine-tuned NLI reranker, "
-    "the Solr demo and the report, with every number traced to a run file. "
-    "Next: a learned query parser, since parsing is now the weakest step; teaching the NLI model when an aspect is absent; training it "
-    "on several domains, because the gain from one domain did not carry over; a human check of the relevance labels; fixing the 'praising' template; and a cross-validated "
-    "evaluation with no shared constraint combinations between tuning and test.")
+    "On the left is what we finished: the benchmark, more than ten systems, the training study, the fine-tuned checker, the "
+    "Solr demo and the report. On the right is what is missing. The first item is the most important: a learned query parser."
+    " Our rules get only 42 percent of freely worded queries exactly right. Second, the checker should learn to say \"this "
+    "aspect is not mentioned\". Third, we want to train it on more than one domain. And our relevance comes from dataset "
+    "labels, so a human check is still to do.")
 drop_body(s)
 text(s, 0.6, 1.2, 6, 0.45, "Done", size=20, bold=True, color=NAVY)
 done = ["Audited benchmark (MAMS + 2 ACOS corpora)",
@@ -823,10 +902,16 @@ def checklist(x, items, mark, mc):
         text(s, x + 0.5, yy, 5.4, 0.7, it, size=15, anchor=MSO_ANCHOR.TOP)
         yy += 0.75
 checklist(0.6, done, "✓", RGBColor(0x2E, 0x7D, 0x32))
-text(s, 7.0, 1.2, 6, 0.45, "Remaining", size=20, bold=True, color=RED)
-checklist(7.0, remaining, "→", RED)
+text(s, 7.0, 1.2, 6, 0.45, "Next", size=20, bold=True, color=NAVY)
+checklist(7.0, remaining, "→", NAVY)
+
+# ---- "why" slide goes second, before the contents ----
+sldIdLst.remove(why_id)
+sldIdLst.insert(1, why_id)
 
 # ---- move thank-you slide to the end ----
+[sl for sl in prs.slides if sl.slide_id == thanks_id.id][0].notes_slide.notes_text_frame.text = (
+    "That's the end of our presentation. Thank you for listening. The code and the report are on GitHub, and we're happy to take your questions.")
 sldIdLst.remove(thanks_id)
 sldIdLst.append(thanks_id)
 prs.save(OUT)
