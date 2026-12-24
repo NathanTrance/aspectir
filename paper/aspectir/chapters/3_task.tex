@@ -2,12 +2,12 @@
 \label{sec:task}
 
 \paragraph{Definition.}
-Each sentence $d$ has a set of gold labels $G(d)$, for example $\{\textit{food}\pos,\textit{service}\negp\}$. A \emph{need} is a set $C$ of one or two constraints. A constraint is either an aspect with a polarity (positive, negative or neutral) or an aspect alone, which any polarity satisfies. A sentence is relevant only if all constraints hold:
+Each sentence $d$ has a set of gold labels $G(d)$, for example $\{\text{food}\pos,\text{service}\negp\}$. A need is a set $C$ of one or two constraints. A constraint is either an aspect with a polarity (positive, negative or neutral) or an aspect alone, which any polarity satisfies. A sentence is relevant only if all constraints hold:
 \begin{equation}
   \mathrm{rel}(d,C)=\prod_{c\in C}\mathrm{sat}(d,c),
   \label{eq:rel}
 \end{equation}
-where $\mathrm{sat}(d,c)$ is 1 if $G(d)$ satisfies $c$ and 0 otherwise. A sentence that satisfies one of two constraints is a \emph{partial match} and counts as not relevant.
+where $\mathrm{sat}(d,c)$ is 1 if $G(d)$ satisfies $c$ and 0 otherwise. A sentence that satisfies one of two constraints is a partial match and counts as not relevant.
 
 \paragraph{Construction.}
 No benchmark existed for this task, so we built one from the MAMS labels. It covers eight restaurant aspects: food, service, staff, price, ambience, menu, place and miscellaneous. Every constraint combination with at least one relevant sentence in a split becomes a need, and two fixed templates turn it into two queries, for example ``Great food but poor service.'' and ``Find food praised while service is criticized.'' (Appendix~\ref{app:templates}). Systems rank all sentences of the split. Development and test share no sentence, and the benchmark was frozen before any test run. Table~\ref{tab:data} gives the sizes. Two ACOS collections, one on restaurants and one on laptops, are used to test transfer.

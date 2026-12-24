@@ -2,7 +2,7 @@
 \label{sec:related}
 
 \paragraph{Opinion retrieval and ABSA.}
-The TREC Blog track defined opinion retrieval as finding documents that are relevant to a topic \emph{and} opinionated about it \citep{ounis-etal-2006-overview}. There, the opinion is about the topic as a whole. ABSA instead assigns a polarity to each aspect. We use two of its resources: MAMS, whose sentences contain several aspects with different polarities \citep{jiang-etal-2019-challenge}, and ACOS \citep{cai-etal-2021-aspect}. We use their labels to decide which sentences are \emph{relevant} to a query, not as a classification target.
+The TREC Blog track defined opinion retrieval as finding documents that are relevant to a topic and opinionated about it \citep{ounis-etal-2006-overview}. There, the opinion is about the topic as a whole. ABSA instead assigns a polarity to each aspect. We use two of its resources: MAMS, whose sentences contain several aspects with different polarities \citep{jiang-etal-2019-challenge}, and ACOS \citep{cai-etal-2021-aspect}. We use their labels to decide which sentences are relevant to a query, not as a classification target.
 
 \paragraph{Queries with explicit conditions.}
 Recent benchmarks show that neural retrievers often ignore negation \citep{weller-etal-2024-nevir}, instructions \citep{weller-etal-2024-followir} and set operations \citep{malaviya-etal-2023-quest}. Our task is a focused case of this problem: every aspect--polarity condition in the query must hold.

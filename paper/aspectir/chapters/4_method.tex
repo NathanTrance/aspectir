@@ -23,7 +23,7 @@ Figure~\ref{fig:pipeline} shows the system. A first stage finds 100 candidate se
     \node[key, right=of fs] (nli) {\textbf{NLI check}\\{\scriptsize\mbox{``The food was good.''}}\\{\scriptsize\mbox{``The service was bad.''}}};
     \node[box, right=of nli] (agg) {\textbf{Combine}\\constraint scores:\\product or mean};
     \node[box, right=of agg] (fuse) {\textbf{Final ranking}\\$(1{-}\lambda)\cdot$topic\\$+\;\lambda\cdot$opinion};
-    \node[box, below=0.45cm of q] (parse) {\textbf{Query parser}\\\textit{food}\pos,\ \textit{service}\negp};
+    \node[box, below=0.45cm of q] (parse) {\textbf{Query parser}\\food\pos,\ service\negp};
     \draw[arr] (q) -- (fs);
     \draw[arr] (fs) -- (nli);
     \draw[arr] (nli) -- (agg);
@@ -56,15 +56,15 @@ Figure~\ref{fig:pipeline} shows the system. A first stage finds 100 candidate se
 
 \subsection{First stage: retrieval by topic}
 \label{sec:first-stage}
-We compare BM25, the dense retriever Qwen3-Embedding \citep{zhang-etal-2025-qwen3emb} at 0.6B and 4B parameters, and a \emph{hybrid} of BM25 and the 0.6B model. The hybrid uses reciprocal rank fusion \citep{cormack-etal-2009-rrf}, which adds $1/(60+\mathrm{rank})$ from both rankings.
+We compare BM25, the dense retriever Qwen3-Embedding \citep{zhang-etal-2025-qwen3emb} at 0.6B and 4B parameters, and a hybrid of BM25 and the 0.6B model. The hybrid uses reciprocal rank fusion \citep{cormack-etal-2009-rrf}, which adds $1/(60+\mathrm{rank})$ from both rankings.
 
 \subsection{Query parser}
 \label{sec:parser}
-The parser is a small set of rules, with no model. It finds aspect words with a fixed list of aliases (\textit{waiter} and \textit{waitress} mean \textit{staff}), finds sentiment words with three fixed lists, and gives each aspect the nearest sentiment word. If it finds no aspect, the system keeps the first-stage ranking. The parser reads 171 of the 198 test queries exactly; the other 27 come from one badly worded query template (Appendix~\ref{app:templates}).
+The parser is a small set of rules, with no model. It finds aspect words with a fixed list of aliases (``waiter'' and ``waitress'' mean ``staff''), finds sentiment words with three fixed lists, and gives each aspect the nearest sentiment word. If it finds no aspect, the system keeps the first-stage ranking. The parser reads 171 of the 198 test queries exactly; the other 27 come from one badly worded query template (Appendix~\ref{app:templates}).
 
 \subsection{Opinion check with NLI}
 \label{sec:nli}
-For each constraint we write short statements about the aspect, ``The \textit{aspect} was \textit{word}.'', with several words per polarity (\textit{good}, \textit{great}, \ldots; \textit{bad}, \textit{rude}, \ldots; \textit{okay}, \ldots). The score of a constraint $c$ for a sentence $d$ is the highest probability that one of its statements $H(c)$ follows from the sentence:
+For each constraint we write short statements about the aspect, ``The [aspect] was [word].'', with several words per polarity (``good'', ``great'', \ldots; ``bad'', ``rude'', \ldots; ``okay'', \ldots). The score of a constraint $c$ for a sentence $d$ is the highest probability that one of its statements $H(c)$ follows from the sentence:
 \begin{equation}
   s(d,c)=\max_{h\in H(c)}P(\textsc{entail}\mid d,h).
 \end{equation}
@@ -83,7 +83,7 @@ where $T$ is the first-stage score. The way of combining, the normalization of t
 
 \subsection{Fine-tuning the NLI model}
 \label{sec:ft-nli}
-We turn the gold labels of the training split into statement pairs. If a sentence is labelled food positive, ``The food was good.'' is a \emph{true} pair, and ``The food was bad.'' and ``The food was okay.'' are \emph{false} pairs. We never use aspects without a label, because a missing label does not prove that the opinion is absent. The 3,149 training sentences give 99,260 pairs. We train for one epoch; accuracy on held-out pairs is 0.936. No development or test label is used, and the parser and the scoring formula stay the same.
+We turn the gold labels of the training split into statement pairs. If a sentence is labelled food positive, ``The food was good.'' is a true pair, and ``The food was bad.'' and ``The food was okay.'' are false pairs. We never use aspects without a label, because a missing label does not prove that the opinion is absent. The 3,149 training sentences give 99,260 pairs. We train for one epoch; accuracy on held-out pairs is 0.936. No development or test label is used, and the parser and the scoring formula stay the same.
 
 \subsection{Fine-tuning the retriever}
 \label{sec:training}

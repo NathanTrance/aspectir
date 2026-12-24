@@ -5,13 +5,13 @@
   \centering
   \small
   \textbf{Query:} ``Great food but poor service.''
-  $\;\Rightarrow\;$ \{\textit{food}\pos,\ \textit{service}\negp\}\\[5pt]
+  $\;\Rightarrow\;$ \{food\pos,\ service\negp\}\\[5pt]
   \setlength{\tabcolsep}{3pt}
   \begin{tabular}{@{}c p{2.7cm} c c c@{}}
     \toprule
     \shortstack{First\\stage} & Candidate sentence &
-    \shortstack{\textit{The food}\\\textit{was good.}} &
-    \shortstack{\textit{The service}\\\textit{was bad.}} &
+    \shortstack{The food\\was good.} &
+    \shortstack{The service\\was bad.} &
     \shortstack{After\\rerank} \\
     \midrule
     1 & Great food and very attentive service. & \cmark & \xmark & 2 \\
@@ -23,11 +23,11 @@
   \label{fig:teaser}
 \end{figure}
 
-People read reviews to find out what others think of a specific part of a product or place, and they often care about several parts at once. Someone booking a business dinner wants to know whether the service is good, not just the food. The answer is usually somewhere in the reviews, but it is hard to find. There may be hundreds of them, a single sentence can praise one thing and criticise another, and a star rating averages all of these opinions into one number. What this person needs is a way to search for opinions: a query such as ``great food but poor service'' should return sentences that praise the food \emph{and} criticise the service.
+People read reviews to find out what others think of a specific part of a product or place, and they often care about several parts at once. Someone booking a business dinner wants to know whether the service is good, not just the food. The answer is usually somewhere in the reviews, but it is hard to find. There may be hundreds of them, a single sentence can praise one thing and criticise another, and a star rating averages all of these opinions into one number. What this person needs is a way to search for opinions: a query such as ``great food but poor service'' should return sentences that praise the food and criticise the service.
 
 Two areas of web mining each solve half of this problem. Information retrieval finds text about a topic. BM25 matches the words of the query \citep{robertson-zaragoza-2009-bm25}, and neural retrievers and rerankers learn from examples which texts are relevant to it \citep{karpukhin-etal-2020-dense,nogueira-cho-2019-passage}. None of them checks what a sentence actually says about each aspect, and recent benchmarks show that such models often ignore explicit conditions in a query \citep{weller-etal-2024-nevir,weller-etal-2024-followir,malaviya-etal-2023-quest}. Opinion mining has the opposite strength. Aspect-based sentiment analysis (ABSA) finds what people feel about each aspect \citep{pontiki-etal-2014-semeval}, but it labels sentences and does not search. Figure~\ref{fig:teaser} shows what goes wrong when only the words are matched: two sentences that satisfy one condition each are ranked above the only sentence that satisfies both.
 
-This report combines the two areas. We treat a query as a set of \emph{constraints}, each made of an aspect and a polarity, and we call a sentence relevant only if it satisfies all of them. No benchmark existed for this task, so we built one from the labels of MAMS, a collection of restaurant reviews in which every sentence mentions several aspects \citep{jiang-etal-2019-challenge}. We then ask whether a search system should check the constraints explicitly when it ranks the results, or whether the retriever can learn them by itself during training.
+This report combines the two areas. We treat a query as a set of constraints, each made of an aspect and a polarity, and we call a sentence relevant only if it satisfies all of them. No benchmark existed for this task, so we built one from the labels of MAMS, a collection of restaurant reviews in which every sentence mentions several aspects \citep{jiang-etal-2019-challenge}. We then ask whether a search system should check the constraints explicitly when it ranks the results, or whether the retriever can learn them by itself during training.
 
 Our system checks them explicitly. It first finds candidate sentences by topic, as a normal search engine does. A small natural language inference (NLI) model then reads each candidate and decides whether statements such as ``The food was good.'' and ``The service was bad.'' follow from it, and the candidates are re-ranked by the answers. This works well even with a model that was never trained on our data. It improves every first stage we tested and raises nDCG@10 from 0.167 for BM25 to 0.310 on our fine-tuned retriever, while a generic reranker with 4B parameters, almost thirty times the size of our NLI model, makes the ranking worse. When we also fine-tune the NLI model on the training labels, the score rises to 0.495. This second gain has a limit: on two other review collections, the fine-tuned model is no better than the original one.
 
