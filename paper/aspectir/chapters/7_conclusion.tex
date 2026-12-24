@@ -1,12 +1,6 @@
 \section{Conclusion}
 \label{sec:conclusion}
 
-We studied search for sentences that satisfy every opinion in a query, and built a benchmark for it from ABSA labels. Three lessons stand out.
-
-\textbf{The right signal beats a big model.} A 0.14B NLI model that checks one statement per constraint improves every first stage we tested, while a generic 4B reranker makes the ranking worse.
-
-\textbf{Train the checker, not the retriever.} Fine-tuning the retriever added only 0.020 nDCG@10, which is not significant. Fine-tuning the NLI model added 0.163 to 0.185 on our two strongest first stages. This gain is specific to the training domain.
-
-\textbf{Tricky negatives can hurt.} Negatives that violate one constraint made the retriever worse on our main benchmark, probably because they are correct answers to similar queries.
+We studied search for sentences that satisfy every opinion in a query, and built a benchmark for it from ABSA labels. The main lesson is that the right signal matters more than a big model: a 0.14B NLI model that checks one statement per constraint improves every first stage we tested, while a generic 4B reranker makes the ranking worse. Training effort is also best spent on this check. Fine-tuning the NLI model added 0.163 to 0.185 nDCG@10 on our two strongest first stages, although this gain is specific to the training domain. Fine-tuning the retriever added only 0.020, which is not significant, and training it with tricky negatives made it worse on our main benchmark.
 
 The next steps follow from the remaining errors: a learned query parser for free wording, training examples that teach the NLI model when an aspect is absent, training on several domains, and a human check of the relevance labels.

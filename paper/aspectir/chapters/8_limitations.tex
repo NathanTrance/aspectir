@@ -1,17 +1,7 @@
 \section*{Limitations}
 \label{sec:limitations}
 
-\paragraph{Evaluation.}
-The test set is small (400 sentences, 99 needs), and 78 of its needs also occur in dev. A better design would never share a need between tuning and test. One query template is wrong for 27 test queries; the main comparisons hold without them.
-
-\paragraph{Labels.}
-Relevance comes from dataset labels, not from human judgments of relevance, and some labels are wrong. For example, MAMS labels ``The staff were friendly, but the food just wasn't that great.'' as staff negative and food positive. We have not yet done a human check.
-
-\paragraph{Fine-tuned NLI model.}
-It learns from the same kind of labels that define relevance, on different sentences, and comes from a single training run. We tested several first stages on the test set, and dev did not predict which one would be best.
-
-\paragraph{Baselines.}
-The untrained Qwen3-Embedding models were run through a loader that may add the query instruction twice, which could affect their scores. Comparisons that share the same first stage are not affected. We did not try large language models as rerankers.
+The test set is small (400 sentences, 99 needs), 78 of its needs also occur in dev, and one query template is wrong for 27 test queries, although the main comparisons hold without them. Relevance comes from dataset labels, some of which are wrong, and we have not yet done a human check. The fine-tuned NLI model learns from the same kind of labels that define relevance, on different sentences, and comes from a single training run; we tested it on several first stages, and dev did not predict which one would be best on test. Finally, the untrained Qwen3-Embedding models were run through a loader that may add the query instruction twice, which could affect their scores, and we did not try large language models as rerankers.
 
 \section*{Acknowledgments}
 This report was written for the Web Mining course at Hanoi University of Science and Technology. An AI coding agent assisted with implementation, running the experiments and drafting. The code, all run files and a longer technical version of this report are available at \url{https://github.com/NathanTrance/aspectir}.

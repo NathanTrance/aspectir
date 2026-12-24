@@ -4,10 +4,10 @@
 \begin{table}[t]
   \centering
   \small
-  \setlength{\tabcolsep}{3.5pt}
+  \setlength{\tabcolsep}{1.8pt}
   \begin{tabular}{@{}lcc@{}}
     \toprule
-    System & nDCG@10 & R@100 \\
+    System & nDCG@10$\uparrow$ & R@100$\uparrow$ \\
     \midrule
     \multicolumn{3}{@{}l}{\textit{Retrieval only}} \\
     BM25 & .167 & .576 \\
@@ -29,7 +29,7 @@
     Fine-tuned retriever + fine-tuned NLI & \best{.495} & \best{.718} \\
     \bottomrule
   \end{tabular}
-  \caption{Results on the MAMS test set (99 needs, 198 queries). Best in bold, second underlined. Rerankers only reorder the first 100 results, so their Recall@100 is that of their first stage. Systems with the fine-tuned retriever use its seed-42 run.}
+  \caption{Results on the MAMS test set (99 needs, 198 queries). $\uparrow$: higher is better. Best in bold, second underlined. Rerankers only reorder the first 100 results, so their Recall@100 is that of their first stage. Systems with the fine-tuned retriever use its seed-42 run.}
   \label{tab:main}
 \end{table}
 
@@ -51,7 +51,7 @@ The generic 4B reranker does the opposite: on the same hybrid candidates it lowe
     \toprule
     & Off the shelf & Fine-tuned \\
     \midrule
-    \multicolumn{3}{@{}l}{\textit{nDCG@10 by first stage}} \\
+    \multicolumn{3}{@{}l}{\textit{nDCG@10 by first stage} $\uparrow$} \\
     BM25 & .286 & \best{.414} \\
     Hybrid & .299 & \best{.462} \\
     Fine-tuned retriever & .310 & \best{.495} \\
@@ -62,12 +62,12 @@ The generic 4B reranker does the opposite: on the same hybrid candidates it lowe
     Flip accuracy $\uparrow$ & .206 & \best{.667} \\
     \midrule
     \multicolumn{3}{@{}l}{\textit{As an opinion extractor}} \\
-    Gold opinions found (recall) & .22 & \best{.85} \\
-    Precision & \best{.21} & .20 \\
-    Polarity given to unlabelled aspects & .16 & .98 \\
+    Gold opinions found (recall) $\uparrow$ & .22 & \best{.85} \\
+    Precision $\uparrow$ & \best{.21} & .20 \\
+    Polarity for unlabelled aspects $\downarrow$ & \best{.16} & .98 \\
     \bottomrule
   \end{tabular}
-  \caption{What fine-tuning the NLI model changes, on the MAMS test set. Each system uses its own settings chosen on dev. The extractor rows use a threshold of 0.5.}
+  \caption{What fine-tuning the NLI model changes, on the MAMS test set. Higher is better for $\uparrow$, lower for $\downarrow$. Each system uses its own settings chosen on dev. The extractor rows use a threshold of 0.5.}
   \label{tab:ft}
 \end{table}
 
@@ -88,10 +88,10 @@ We also fine-tuned a generic reranker, Qwen3-Reranker-0.6B, with two different l
 \begin{table}[t]
   \centering
   \small
-  \setlength{\tabcolsep}{4pt}
+  \setlength{\tabcolsep}{1.8pt}
   \begin{tabular}{@{}lccc@{}}
     \toprule
-    Condition & Simple & Tricky & Difference \\
+    Condition & Simple$\uparrow$ & Tricky$\uparrow$ & Difference \\
     \midrule
     0.6B, 3 seeds & \best{.238} & .157 & $+.081$\ci{.049}{.113} \\
     0.6B, 4$\times$ training & \best{.236} & .155 & $+.080$\ci{.044}{.119} \\
@@ -119,12 +119,12 @@ Even with simple negatives, training the retriever changes nDCG@10 only slightly
     & Restaurant & Laptop \\
     & ACOS & ACOS \\
     \midrule
-    \multicolumn{3}{@{}l}{\textit{Reranking BM25}} \\
+    \multicolumn{3}{@{}l}{\textit{Reranking BM25} $\uparrow$} \\
     BM25 & .175 & .211 \\
     BM25 + off-the-shelf NLI & \best{.461} & \best{.320} \\
     BM25 + fine-tuned NLI & .409 & .319 \\
     \midrule
-    \multicolumn{3}{@{}l}{\textit{Dense retriever 0.6B$^{\dagger}$}} \\
+    \multicolumn{3}{@{}l}{\textit{Dense retriever 0.6B$^{\dagger}$} $\uparrow$} \\
     Untrained & \best{.426} & \best{.317} \\
     Fine-tuned on MAMS & .365 & .256 \\
     \bottomrule
