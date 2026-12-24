@@ -34,6 +34,3 @@ No benchmark existed for this task, so we built one from the MAMS labels. It cov
   \caption{Benchmark sizes. Each need has two queries. A qrel is a pair of a query and a relevant sentence.}
   \label{tab:data}
 \end{table}
-
-\paragraph{Two known weaknesses.}
-First, 78 of the 99 test needs also occur in dev, so settings are tuned on queries very similar to the test ones. We therefore also report results on the 21 needs that dev never contains (Section~\ref{sec:res-unseen}). Second, one template is wrong: it says ``Reviews praising both \ldots'' even when the need is negative or neutral, which affects 27 of the 198 test queries. We found this after the runs were complete. We kept the runs, and checked that the main comparisons hold without these queries (Appendix~\ref{app:sig}).

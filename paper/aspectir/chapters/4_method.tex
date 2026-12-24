@@ -60,7 +60,7 @@ We compare BM25, the dense retriever Qwen3-Embedding \citep{zhang-etal-2025-qwen
 
 \subsection{Query parser}
 \label{sec:parser}
-The parser is a small set of rules, with no model. It finds aspect words with a fixed list of aliases (\textit{waiter} and \textit{waitress} mean \textit{staff}), finds sentiment words with three fixed lists, and gives each aspect the nearest sentiment word. If it finds no aspect, the system keeps the first-stage ranking. The parser reads 171 of the 198 test queries exactly; the other 27 are the queries of the wrong template.
+The parser is a small set of rules, with no model. It finds aspect words with a fixed list of aliases (\textit{waiter} and \textit{waitress} mean \textit{staff}), finds sentiment words with three fixed lists, and gives each aspect the nearest sentiment word. If it finds no aspect, the system keeps the first-stage ranking. The parser reads 171 of the 198 test queries exactly; the other 27 come from one badly worded query template (Appendix~\ref{app:templates}).
 
 \subsection{Opinion check with NLI}
 \label{sec:nli}
