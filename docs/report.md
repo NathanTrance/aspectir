@@ -1,6 +1,6 @@
 # Score the Constraint, Not the Topic: Aspect-Bound NLI Reranking for Opinion-Constrained Review Retrieval
 
-*Nhat Hong Tran*
+*Nhat Hong Tran, Luong Tung Nguyen, Duy Xuan Ta, Anh Duc Nguyen (SOICT, HUST)*
 
 > This is the longer technical version of the course report in `paper/aspectir/` (`main.pdf`), with all ablations and tests.
 > It uses system codes; the short report calls O3 "hybrid + NLI", T2R "fine-tuned retriever + NLI", T1 "simple negatives" and T2 "tricky negatives".
