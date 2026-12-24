@@ -2,6 +2,3 @@
 \label{sec:limitations}
 
 The test set is small (400 sentences, 99 needs), and 78 of its needs also occur in dev; Section~\ref{sec:res-unseen} reports the 21 unseen needs separately. One query template says ``praising'' even when the need is negative or neutral, which affects 27 test queries, but the main comparisons hold without them (Appendix~\ref{app:sig}). Relevance comes from dataset labels, some of which are wrong, and we have not yet done a human check. The fine-tuned NLI model learns from the same kind of labels that define relevance, on different sentences, and comes from a single training run; we tested it on several first stages, and dev did not predict which one would be best on test. Finally, the untrained Qwen3-Embedding models were run through a loader that may add the query instruction twice, which could affect their scores, and we did not try large language models as rerankers.
-
-\section*{Acknowledgments}
-This report was written for the Web Mining course at Hanoi University of Science and Technology. An AI coding agent assisted with implementation, running the experiments and drafting. The code, all run files and a longer technical version of this report are available at \url{https://github.com/NathanTrance/aspectir}.
