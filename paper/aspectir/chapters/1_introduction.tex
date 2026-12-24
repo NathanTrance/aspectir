@@ -33,4 +33,10 @@ Our system checks them explicitly. It first finds candidate sentences by topic, 
 
 Teaching the constraints to the retriever was less successful. We expected that training it with ``tricky'' wrong examples, such as sentences with the opposite opinion, would make it sensitive to opinions. Instead, it became worse than a retriever trained with simple off-topic examples, probably because a wrong answer to one query is often a right answer to a similar one. Our main conclusion is therefore that it pays to check opinions in a separate step, and to spend the training effort on that step.
 
-The rest of the report follows the same order. Section~\ref{sec:related} discusses related work, and Section~\ref{sec:task} defines the task and the benchmark. Section~\ref{sec:method} describes the system and how we fine-tune its parts. Sections~\ref{sec:setup} and~\ref{sec:results} present the experiments and their results, and Section~\ref{sec:conclusion} concludes. Appendix~\ref{app:solr} shows a live demo of the system inside the Apache Solr search server.
+\paragraph{Contributions.}
+\begin{itemize}
+  \setlength\itemsep{0pt}
+  \item \textbf{A benchmark} for searching reviews by aspect and opinion, built from the MAMS labels, in which a sentence is relevant only if it satisfies every constraint in the query (Section~\ref{sec:task}).
+  \item \textbf{A two-step search system} that finds candidates by topic and re-ranks them by checking each constraint with a small NLI model, used off the shelf or fine-tuned (Section~\ref{sec:method}). It also runs as a live demo inside Apache Solr (Appendix~\ref{app:solr}).
+  \item \textbf{An experimental study} of what helps and what does not: checking constraints against generic reranking, fine-tuning the NLI model against fine-tuning the retriever, and simple against tricky negatives (Section~\ref{sec:results}).
+\end{itemize}
