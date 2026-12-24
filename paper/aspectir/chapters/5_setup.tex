@@ -2,10 +2,10 @@
 \label{sec:setup}
 
 \paragraph{Metrics.}
-The main metric is nDCG@10 \citep{jarvelin-kekalainen-2002-cumulated}, which rewards relevant sentences near the top of the first ten results. We also report Recall@100, the share of relevant sentences among the first 100. Three further measures use the gold labels to show \emph{how} a ranking fails: the share of top-10 results with the \emph{wrong polarity}, the share that are \emph{partial matches}, and \emph{flip accuracy}. Flip accuracy takes two queries that differ only in polarity and a sentence that satisfies exactly one of them, and checks that the sentence is in the top 10 of the right query and not of the other.
+The main metric is nDCG@10, which rewards relevant sentences near the top of the first ten results. We also report Recall@100, the share of relevant sentences among the first 100. Three further measures use the gold labels to show \emph{how} a ranking fails: the share of top-10 results with the \emph{wrong polarity}, the share that are \emph{partial matches}, and \emph{flip accuracy}. Flip accuracy takes two queries that differ only in polarity and a sentence that satisfies exactly one of them, and checks that the sentence is in the top 10 of the right query and not of the other.
 
 \paragraph{Protocol.}
-All settings of a system are chosen on the development set, and the system is then run on the test set. For significance, we average the two queries of a need and use a paired bootstrap over the 99 needs \citep{sakai-2006-evaluating}. We report 95\% confidence intervals; a difference is significant when the interval excludes zero. With 99 needs we can detect differences of about 0.05, so we do not interpret smaller ones that are not significant.
+All settings of a system are chosen on the development set, and the system is then run on the test set. For significance, we average the two queries of a need and use a paired bootstrap over the 99 needs. We report 95\% confidence intervals; a difference is significant when the interval excludes zero. With 99 needs we can detect differences of about 0.05, so we do not interpret smaller ones that are not significant.
 
 \paragraph{Compared systems.}
 Besides the first stages of Section~\ref{sec:first-stage}, we test a \emph{generic reranker}, Qwen3-Reranker-4B, which gives each sentence one overall relevance score. It shows whether a larger model without explicit constraints is enough.

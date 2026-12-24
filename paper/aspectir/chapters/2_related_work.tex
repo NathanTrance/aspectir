@@ -2,13 +2,13 @@
 \label{sec:related}
 
 \paragraph{Opinion retrieval and ABSA.}
-The TREC Blog track defined opinion retrieval as finding documents that are relevant to a topic \emph{and} opinionated about it \citep{ounis-etal-2006-overview}. Systems combine a topical ranker with an opinion score \citep{zhang-etal-2007-opinion} or model sentiment generatively \citep{eguchi-lavrenko-2006-sentiment}, and related work ranks products by how well their reviews match a user's preferences \citep{ganesan-zhai-2012-opinion}. ABSA instead assigns a polarity to each aspect. We use two of its resources: MAMS, whose sentences contain several aspects with different polarities \citep{jiang-etal-2019-challenge}, and ACOS \citep{cai-etal-2021-aspect}. We use their labels to decide which sentences are \emph{relevant} to a query, not as a classification target.
+The TREC Blog track defined opinion retrieval as finding documents that are relevant to a topic \emph{and} opinionated about it \citep{ounis-etal-2006-overview}. There, the opinion is about the topic as a whole. ABSA instead assigns a polarity to each aspect. We use two of its resources: MAMS, whose sentences contain several aspects with different polarities \citep{jiang-etal-2019-challenge}, and ACOS \citep{cai-etal-2021-aspect}. We use their labels to decide which sentences are \emph{relevant} to a query, not as a classification target.
 
 \paragraph{Queries with explicit conditions.}
-Recent benchmarks show that neural retrievers often ignore negation \citep{weller-etal-2024-nevir}, instructions \citep{weller-etal-2024-followir,oh-etal-2024-instructir} and set operations \citep{malaviya-etal-2023-quest}. Our task is a focused case of this problem: every aspect--polarity condition in the query must hold.
+Recent benchmarks show that neural retrievers often ignore negation \citep{weller-etal-2024-nevir}, instructions \citep{weller-etal-2024-followir} and set operations \citep{malaviya-etal-2023-quest}. Our task is a focused case of this problem: every aspect--polarity condition in the query must hold.
 
 \paragraph{Training negatives.}
-Dense retrievers are trained to separate a relevant text from negatives \citep{karpukhin-etal-2020-dense}. ``Hard'' negatives, which look relevant but are not, usually help \citep{xiong-etal-2021-ance,zhan-etal-2021-optimizing}, provided that false negatives are removed \citep{qu-etal-2021-rocketqa}. These methods choose negatives by score. We test choosing them by the constraint they violate.
+Dense retrievers are trained to separate a relevant text from negatives \citep{karpukhin-etal-2020-dense}. ``Hard'' negatives, which look relevant but are not, usually help \citep{xiong-etal-2021-ance}, provided that false negatives are removed \citep{qu-etal-2021-rocketqa}. These methods choose negatives by score. We test choosing them by the constraint they violate.
 
 \paragraph{NLI as a scorer.}
 An NLI model decides whether a hypothesis follows from a text \citep{williams-etal-2018-broad}. It can classify text without task-specific training by testing one hypothesis per label \citep{yin-etal-2019-benchmarking}. We apply this idea to ranking, with one hypothesis per constraint.

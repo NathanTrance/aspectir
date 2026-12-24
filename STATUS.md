@@ -34,7 +34,7 @@
 
 ## Packaging handoff
 
-- `paper/aspectir/` — ACL-format report, 11 pages, plain system names (D-031); `docs/report.md` is the longer technical version; the 19-page paper is at commit 8a19cd7
+- `paper/aspectir/` — ACL-format report, 10 pages, plain system names (D-031); `docs/report.md` is the longer technical version; the 19-page paper is at commit 8a19cd7
 - `docs/slides_outline.md` — map of the 22-slide deck (paper refs + likely questions)
 - `Progress_Update_5min.pptx` — 5-minute update (`scripts/build_slides_short.py`)
 - `demo/solr/` — Apache Solr demo + Solr-backed evaluation (D-026, D-029: both NLI scorers; test AND 0.000, BM25 0.141, original 0.301, fine-tuned 0.423); start with `demo/solr/start_demo.ps1 -SolrDir <solr-10.1.0>`
