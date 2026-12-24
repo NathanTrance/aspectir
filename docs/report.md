@@ -2,7 +2,8 @@
 
 *Nhat Hong Tran*
 
-> This markdown report mirrors the ACL-format paper in `paper/aspectir/` (`main.pdf`), which is authoritative.
+> This is the longer technical version of the course report in `paper/aspectir/` (`main.pdf`), with all ablations and tests.
+> It uses system codes; the short report calls O3 "hybrid + NLI", T2R "fine-tuned retriever + NLI", T1 "simple negatives" and T2 "tricky negatives".
 > `paper/aspectir/scripts/` recomputes every number from the per-query run files in `results/raw_metrics/`. The exceptions are a few values from runs whose per-query files were not exported; they are taken from `docs/decisions.md` (see §9).
 > Implementation, experiment orchestration and drafting were assisted by an AI coding agent.
 

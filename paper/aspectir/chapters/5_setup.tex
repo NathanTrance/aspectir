@@ -2,25 +2,10 @@
 \label{sec:setup}
 
 \paragraph{Metrics.}
-The primary metric is nDCG@10 with binary gains \citep{jarvelin-kekalainen-2002-cumulated}. Secondary metrics are MRR@10, P@10 (fixed denominator of 10), Recall@100 and MAP@100. Three preregistered diagnostics use the gold labels to show \emph{how} a ranking fails. \emph{Polarity mismatch@10} is the share of top-10 results in which a requested aspect carries the opposite polarity and lacks the requested one. \emph{Partial-constraint rate@10} is the share of top-10 results that satisfy some but not all constraints. \emph{Paired-flip accuracy} takes a sentence that satisfies exactly one of two polarity-flipped queries (for example \textit{food}\pos{} and \textit{food}\negp). It counts a success when the sentence appears in the top 10 of the query it satisfies and not in the top 10 of the other; there are 180 such sentence--pair items on test.
+The main metric is nDCG@10 \citep{jarvelin-kekalainen-2002-cumulated}, which rewards relevant sentences near the top of the first ten results. We also report Recall@100, the share of relevant sentences among the first 100. Three further measures use the gold labels to show \emph{how} a ranking fails: the share of top-10 results with the \emph{wrong polarity}, the share that are \emph{partial matches}, and \emph{flip accuracy}. Flip accuracy takes two queries that differ only in polarity and a sentence that satisfies exactly one of them, and checks that the sentence is in the top 10 of the right query and not of the other.
 
-\paragraph{Selection protocol.}
-All choices are made on dev: the first-stage pool, the fusion weight $\lambda$, the aggregator and LoRA checkpoints. Each configuration is then frozen and run once on test. No test number informed any choice. For the NLI reranker this yields one frozen configuration per pool: BM25 ($\lambda{=}0.8$), Qwen3-0.6B ($\lambda{=}0.4$), hybrid ($\lambda{=}0.5$) and T1 ($\lambda{=}0.4$), all with the product aggregator. We report all four rather than only the best on test. Appendix~\ref{app:lambda} gives the dev grids. The fine-tuned scorer was added after this analysis, on the BM25, hybrid and T1 pools. For each pool its normalization, aggregator and $\lambda$ are the best of a full dev sweep. Dev does not settle which of the last two pools is better (Section~\ref{sec:res-ft}), so we report both.
+\paragraph{Protocol.}
+All settings of a system are chosen on the development set, and the system is then run on the test set. For significance, we average the two queries of a need and use a paired bootstrap over the 99 needs \citep{sakai-2006-evaluating}. We report 95\% confidence intervals; a difference is significant when the interval excludes zero. With 99 needs we can detect differences of about 0.05, so we do not interpret smaller ones that are not significant.
 
-\paragraph{Statistics.}
-The unit of analysis is the need: a need's two template queries are averaged, never treated as independent observations. For each comparison we report the paired mean difference over the 99 test needs, a 95\% percentile bootstrap interval (2,000 resamples) \citep{sakai-2006-evaluating}, a two-sided paired sign-flip randomization test (10,000 permutations) \citep{smucker-etal-2007-comparison} and need-level win/tie/loss counts. Five comparisons were fixed in advance as the primary family, and their $p$-values are adjusted together by Holm's procedure \citep{holm-1979-simple}:
-\begin{itemize}
-  \setlength\itemsep{0pt}
-  \item NLI reranking against its hybrid pool;
-  \item T2R against T1;
-  \item T2R against the frozen 4B retriever;
-  \item T1 against T2;
-  \item the generic 4B reranker against its hybrid pool.
-\end{itemize}
-Six comparisons of the fine-tuned scorer form a second family, added later and Holm-adjusted within itself: against the zero-shot scorer on each of the three pools, against the frozen 4B retriever from the hybrid and T1 pools, and the T1 pool against the hybrid pool. With 99 needs, the paired design detects differences of about 0.05 nDCG@10 with 80\% power at $\alpha{=}0.05$ (0.047 to 0.056 for the three comparisons computed in Appendix~\ref{app:sig}). We therefore do not interpret smaller differences \citep{voorhees-buckley-2002-effect,sakai-2016-topic}.
-
-\paragraph{Paraphrase track.}
-To test robustness beyond templates, an LLM (DeepSeek-V4.1-Flash) wrote two paraphrases for each dev need. It received only the constraints and the lexicon aliases, never review text or relevance labels. The run made 99 requests, and the outputs were cached. Every paraphrase was validated against the schema and its constraints: 150 were accepted and 48 rejected, all for missing polarity wording. The accepted paraphrases form a separately labeled dev track, judged with the same label-derived relevance.
-
-\paragraph{Implementation.}
-Training and evaluation run on a single GPU; LoRA training fits at both model sizes. Almost every number in this report is recomputed from per-query run files by a released script; Appendix~\ref{app:repro} lists the exceptions and their sources.
+\paragraph{Compared systems.}
+Besides the first stages of Section~\ref{sec:first-stage}, we test a \emph{generic reranker}, Qwen3-Reranker-4B, which gives each sentence one overall relevance score. It shows whether a larger model without explicit constraints is enough.

@@ -254,3 +254,11 @@ The gaps listed after D-027 are closed with run files from the working copy that
 - **Pair F1.** The 0.397 at threshold 0.95 is over the eight MAMS aspects (without the unused "drinks" label); a dev sweep over 0.30–0.95 picks 0.95.
 - **ACOS transfer.** BM25 pool, settings chosen on MAMS dev, nothing tuned on ACOS. Zero-shot NLI: 0.461 against 0.175 (Restaurant), 0.320 against 0.211 (Laptop). Fine-tuned: 0.409 and 0.319, i.e. −0.052 [−0.109, 0.002] and −0.001 [−0.034, 0.037] against zero-shot. The extra gain is specific to MAMS.
 - **Component reading.** Over all pairs the fine-tuned scorer's micro-F1 is below zero-shot on ACOS (0.196 vs 0.317; 0.124 vs 0.239). Most of that is neutral predictions and aspects ACOS never labels; on positive/negative pairs of labelled aspects it is 0.507 vs 0.401 and 0.281 vs 0.298.
+
+## D-031 — Course report shortened (2026-12-24)
+
+- The ACL-format report goes from 19 to 11 pages for the course. Statistics, ablations and the audit history are cut to what supports the main claims; the full account stays in `docs/report.md` and at commit 8a19cd7.
+- System codes (O3, T2R, T1, T2, -FT) are replaced by plain names.
+- Figure 2 now shows that both models can be fine-tuned and that constraint scores are combined by product or mean. The old figure showed only the zero-shot setting (product, min-max), not the best system (mean, no normalization).
+- The Solr demo is an appendix with two screenshots.
+- No result changed. All statistics scripts were re-run and reproduce the committed files; every table of the short report was checked against them.

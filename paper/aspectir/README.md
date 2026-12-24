@@ -7,7 +7,7 @@ Web Mining course project report for `aspectir`, in ACL two-column format.
 ```
 main.tex                 preamble, title, \input of every chapter
 chapters/0_abstract.tex  ... 8_limitations.tex (main text), 9_appendix.tex
-figures/                 fig_forest.pdf, fig_lambda.pdf (generated)
+figures/                 solr_demo_*.png (demo screenshots); fig_forest.pdf, fig_lambda.pdf (generated, used by the long version)
 generated/               stats.json/.md, signature_slices.json (generated)
 scripts/                 compute_stats.py, signature_slices.py, make_figures.py
 refs.bib, acl.sty, acl_natbib.bst
@@ -35,6 +35,6 @@ cd paper/aspectir && bash compile.sh      # or compile.bat on Windows
 
 ## Sources of numbers not in results/raw_metrics
 
-- Transfer to Laptop-ACOS / Restaurant-ACOS (Table 5a) and the frozen rest16 base (Table 3): `docs/decisions.md` D-020.
-- LLM paraphrase track (Table 5b): `docs/decisions.md` D-016.
+- Transfer to Laptop-ACOS / Restaurant-ACOS (lower half of Table 5): `docs/decisions.md` D-020.
+- Free-wording results (Section 6.4): `docs/decisions.md` D-016.
 - decl-v2 hypothesis-bank selection and the 0.993 → 0.006 binding example: D-012.

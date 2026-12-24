@@ -1,10 +1,91 @@
-\section{Benchmark Details}
+\section{Apache Solr Demo}
+\label{app:solr}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.94\textwidth,trim=0 30 0 0,clip]{figures/solr_demo_food.png}\\[8pt]
+  \includegraphics[width=0.94\textwidth,trim=0 90 0 0,clip]{figures/solr_demo_waiter.png}
+  \caption{The demo page for ``Great food but poor service.'' (top) and ``The waiter was rude.'' (bottom). The page shows the parsed constraints and the number of relevant results in each top 10. A green tick means that the gold labels of the sentence satisfy every constraint. ``Original NLI'' is the off-the-shelf model.}
+  \label{fig:solr}
+\end{figure*}
+
+The reranking also runs inside Apache Solr 10, a standard search server. The demo page (Figure~\ref{fig:solr}) sends each query to Solr in four ways and shows the results side by side:
+\begin{itemize}
+  \setlength\itemsep{0pt}
+  \item \textbf{Keyword AND}: every query word must appear in the sentence (\texttt{mm=100\%}).
+  \item \textbf{BM25}: Solr's normal ranking (\texttt{q.op=OR}).
+  \item \textbf{BM25 + off-the-shelf NLI} and \textbf{BM25 + fine-tuned NLI}: the first 100 BM25 results are reranked by the opinion score.
+\end{itemize}
+
+\paragraph{How it works.}
+We index the 800 dev and test sentences. Each sentence is stored with its NLI scores, already computed, in 54 numeric fields: two models, nine aspects and three polarities. For example, \texttt{nli\_food\_positive} holds the off-the-shelf score for ``food positive''. At query time, our parser finds the constraints and Solr's re-rank query uses the matching fields:
+\begin{quote}
+\small
+\texttt{rq=\{!rerank reRankDocs=100}\\
+\texttt{\ \ reRankQuery=\$rqq \ldots\}}\\
+\texttt{rqq=\{!func\}div(sum(}\\
+\texttt{\ \ nli\_food\_positive,}\\
+\texttt{\ \ nli\_service\_negative),2)}
+\end{quote}
+No model runs during the search. Solr returns the same top 10 as our Python code for all 198 test queries.
+
+\begin{table}[H]
+  \centering
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    & \multicolumn{2}{c}{Relevant in top 10} & nDCG@10 \\
+    \cmidrule(lr){2-3}
+    Search mode & Query 1 & Query 2 & all queries \\
+    \midrule
+    Keyword AND & 0 & 0 & .000 \\
+    BM25 & 1 & 4 & .141 \\
+    BM25 + off-the-shelf NLI & 6 & 7 & .301 \\
+    BM25 + fine-tuned NLI & 6 & 10 & \best{.423} \\
+    \bottomrule
+  \end{tabular}
+  \caption{Search inside Solr. Query 1: ``Great food but poor service.'' Query 2: ``The waiter was rude.'' The last column is the average over all 198 test queries.}
+  \label{tab:solr}
+\end{table}
+
+\paragraph{Results.}
+Table~\ref{tab:solr} shows two example queries and the full test set. Keyword AND finds nothing, because no sentence contains every word of a query. The two example queries were chosen because they show the difference clearly; the last column is the fair comparison. These scores are not directly comparable with Table~\ref{tab:main}, because Solr's BM25 processes text differently from the one in our experiments. The demo also uses BM25 instead of the fine-tuned retriever, so it does not reach 0.495.
+
+\paragraph{What the examples show.}
+For ``Great food but poor service.'', the first BM25 result complains about the service but does not praise the food, and the third praises the service. The words match, the opinions do not. The NLI check finds sentences such as ``the service was horrible then and the food was decent'', which shares only ``food'' and ``service'' with the query. The first result of the fine-tuned model shows the limits of our labels: the sentence does criticise the service, but the dataset labels only the ambience and the food, so it counts as wrong.
+
+\paragraph{A visible failure.}
+For ``delicious food but terrible service'', the parser reads food negative and service positive, because ``terrible'' is closer to ``food'' than ``delicious'' is. The page always shows the parsed constraints, so such mistakes are easy to notice.
+
+\begin{table*}[t]
+  \centering
+  \small
+  \setlength{\tabcolsep}{6pt}
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    Comparison (test nDCG@10) & Difference & 95\% CI & Without the 27 queries \\
+    \midrule
+    Hybrid + NLI $-$ hybrid & $+0.047$ & $[0.010, 0.087]$ & $+0.050$ $[0.011, 0.090]$ \\
+    Fine-tuned retriever + NLI $-$ fine-tuned retriever & $+0.069$ & $[0.030, 0.109]$ & $+0.071$ $[0.033, 0.113]$ \\
+    Fine-tuned retriever + NLI $-$ dense retriever 4B & $+0.042$ & $[0.004, 0.077]$ & $+0.040$ $[0.002, 0.080]$ \\
+    Simple $-$ tricky negatives (3 seeds) & $+0.081$ & $[0.049, 0.113]$ & $+0.082$ $[0.050, 0.118]$ \\
+    Hybrid + generic reranker 4B $-$ hybrid & $-0.094$ & $[-0.136, -0.050]$ & $-0.096$ $[-0.145, -0.054]$ \\
+    \midrule
+    Fine-tuned $-$ off-the-shelf NLI, on the hybrid & $+0.163$ & $[0.115, 0.214]$ & $+0.178$ $[0.128, 0.227]$ \\
+    Fine-tuned $-$ off-the-shelf NLI, on the fine-tuned retriever & $+0.185$ & $[0.139, 0.234]$ & $+0.204$ $[0.156, 0.256]$ \\
+    \bottomrule
+  \end{tabular}
+  \caption{Main comparisons, with paired bootstrap confidence intervals over the 99 test needs. All seven also stay significant ($p<0.05$) in a randomization test after Holm's correction for multiple comparisons.}
+  \label{tab:sig}
+\end{table*}
+
+\section{Query Templates}
 \label{app:templates}
 
-\paragraph{Templates.}
-Table~\ref{tab:templates} lists the two templates per signature kind. Polarity words are \textit{positive}/\textit{negative}/\textit{neutral} in the single-aspect form and \textit{great}/\textit{poor} in the conflict form. The second same-polarity template says ``praising'' for every polarity; this is the defect discussed in Section~\ref{sec:task}.
+Table~\ref{tab:templates} lists the two templates for each kind of need.
 
-\begin{table}[h]
+\begin{table}[H]
   \centering
   \small
   \setlength{\tabcolsep}{3pt}
@@ -13,229 +94,76 @@ Table~\ref{tab:templates} lists the two templates per signature kind. Polarity w
     Kind & Templates \\
     \midrule
     Aspect only & Find reviews mentioning $a$. / Reviews with opinions about $a$. \\
-    Single aspect--polarity & Find reviews with $w$ opinions about $a$. / $w$ $a$ \\
+    One aspect with polarity & Find reviews with $w$ opinions about $a$. / $w$ $a$ \\
     Two aspects, same polarity & Find $w$ $a_1$ and $w$ $a_2$. / Reviews praising both $a_1$ and $a_2$. \\
-    Two aspects, conflict & Great $a^{+}$ but poor $a^{-}$. / Find $a^{+}$ praised while $a^{-}$ is criticized. \\
+    Two aspects, opposite polarity & Great $a_1$ but poor $a_2$. / Find $a_1$ praised while $a_2$ is criticized. \\
     \bottomrule
   \end{tabular}
-  \caption{Query templates (\texttt{template\_v1}). $a$: aspect; $w$: polarity word.}
+  \caption{Query templates. $a$: aspect; $w$: \textit{positive}, \textit{negative} or \textit{neutral}. The ``praising both'' template is wrong for negative and neutral needs.}
   \label{tab:templates}
 \end{table}
 
-\paragraph{Relevance density.}
-On MAMS test, a query has 19.99 relevant sentences on average and at most 291. Seen-signature queries have 25.0 relevant sentences on average and unseen-signature queries 1.38 (Section~\ref{sec:res-unseen}). The 21 unseen signatures are all two-aspect signatures, for example \textit{ambience}\negp\,\&\,\textit{food}\negp{} and \textit{service}\negp\,\&\,\textit{staff}\pos.
+\section{Settings}
+\label{app:settings}
 
-\paragraph{Negative taxonomy.}
-For a query with constraints $C$ and a candidate with gold set $G(d)$, let $S$ be the satisfied constraints. Classes are tested in this order:
-\begin{enumerate}
-  \setlength\itemsep{0pt}
-  \item \emph{Polarity reversal}: $S=\emptyset$, every requested aspect is annotated, and some requested aspect carries the opposite of the requested positive or negative polarity.
-  \item \emph{Partial satisfaction}: $0<|S|<|C|$; impossible for one-constraint queries.
-  \item \emph{Aspect substitution}: $S=\emptyset$, some requested aspect is unannotated, and another aspect carries the polarity requested for it. For two-aspect queries, at least one requested aspect must still be annotated.
-  \item \emph{Annotation missing}: a requested aspect is annotated, but its opinion is neutral or does not match.
-  \item \emph{Topical}: no requested aspect is annotated.
-\end{enumerate}
+Table~\ref{tab:settings} gives the ranking settings chosen on dev, and Table~\ref{tab:hparams} the training settings. For the fine-tuned NLI model we searched all combinations of normalization, constraint combination and $\lambda$. The hybrid's scores are very small (below 0.033), so without normalization the opinion score decides the order and the topic score only breaks near-ties.
 
-\section{Selection Grids}
-\label{app:lambda}
-
-\begin{figure}[h]
+\begin{table}[H]
   \centering
-  \includegraphics[width=\columnwidth]{figures/fig_lambda.pdf}
-  \caption{Dev nDCG@10 of NLI reranking on the BM25 pool as the weight $\lambda$ on the NLI score grows: the zero-shot scorer with the product aggregator, and the fine-tuned scorer with the mean aggregator (its dev choice). Both curves peak at the boundary $\lambda{=}1$: the constraint signal, not a finely tuned mixture, carries the gain.}
-  \label{fig:lambda}
-\end{figure}
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    First stage & Combine & Normalize & $\lambda$ \\
+    \midrule
+    \multicolumn{4}{@{}l}{\textit{Off-the-shelf NLI}} \\
+    BM25, full search (Table~\ref{tab:ft}) & product & min--max & 1.0 \\
+    Hybrid & product & min--max & 0.5 \\
+    Fine-tuned retriever & product & min--max & 0.4 \\
+    \midrule
+    \multicolumn{4}{@{}l}{\textit{Fine-tuned NLI}} \\
+    BM25 & mean & min--max & 1.0 \\
+    Hybrid & mean & none & 0.5 \\
+    Fine-tuned retriever & mean & none & 0.8 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Ranking settings chosen on dev (Eq.~\ref{eq:fusion}).}
+  \label{tab:settings}
+\end{table}
 
-Each pool's $\lambda$ and aggregator were chosen on its own dev grid before its single test pass.
-\begin{itemize}
-  \setlength\itemsep{0pt}
-  \item \textbf{BM25 pool.} Product at $\lambda{=}0.8$ was frozen early (dev 0.264, against 0.263 for mean and 0.260 for minimum at the same $\lambda$). The complete product curve in Figure~\ref{fig:lambda}, measured later, peaks at $\lambda{=}1$ (0.268), and mean at $\lambda{=}1$ reaches 0.264. The frozen test configuration was not changed after these values were measured.
-  \item \textbf{T1 pool.} Product with $\lambda{=}0.4$ (0.293) narrowly beat $\lambda{=}0.5$ (0.292) and $\lambda{=}0.6$ (0.289).
-  \item \textbf{Fine-tuned scorer, BM25 pool.} Normalization (min--max or raw) $\times$ aggregator $\times$ $\lambda$ on dev: min--max with mean at $\lambda{=}1$ (0.436; product 0.434). At $\lambda{=}1$ the two normalizations give the same order. The zero-shot scorer, swept the same way, also peaks at $\lambda{=}1$ (product, 0.268) and scores 0.286 on test; the earlier frozen configuration ($\lambda{=}0.8$) scores 0.287.
-  \item \textbf{Fine-tuned scorer, hybrid pool.} The same full sweep on dev picks raw fusion, mean, $\lambda{=}0.5$ (0.475), the configuration of the test run. With raw fusion the choice hardly matters: every aggregator stays between 0.452 and 0.475 for $\lambda{\geq}0.1$. At $\lambda{=}1$ dev gives 0.460 with mean (zero-shot: 0.266). The zero-shot scorer, swept the same way, picks the same setting (0.272) and scores 0.290 on test, below its earlier frozen configuration (0.299).
-  \item \textbf{Fine-tuned scorer, T1 pool.} Raw fusion, mean, $\lambda{=}0.8$ (0.470). Dev thus puts this pool slightly below the hybrid one (0.475), while test reverses the order (0.495 against 0.462).
-  \item \textbf{Choosing among pools.} Selection over the three untrained pools as well would have picked the dense pool (dev 0.273). That pool scores 0.272 on test, below the hybrid pool's 0.299. This is one reason we report every pool rather than a single selected one.
-\end{itemize}
-
-\section{Training Hyperparameters}
-\label{app:hparams}
-
-Table~\ref{tab:hparams} lists the fine-tuning configuration shared by all arms.
-
-\begin{table}[h]
+\begin{table}[H]
   \centering
   \small
   \begin{tabular}{@{}ll@{}}
     \toprule
     Setting & Value \\
     \midrule
-    Backbones & Qwen3-Embedding 0.6B, 4B \\
-    Pooling & last token \\
-    Query prefix & model-card instruction \\
-    LoRA & $r{=}32$, $\alpha{=}64$, dropout 0.05 \\
-    LoRA targets & attention + MLP projections \\
-    Trainable (0.6B) & 20.2M of 616M (3.3\%) \\
-    Precision & bfloat16 \\
-    Learning rate / epochs & $2{\times}10^{-5}$ / 2 \\
-    Groups per step & 32 (4 $\times$ 8 accumulation) \\
-    Optimizer steps & 64 (256 in the 4$\times$ check) \\
-    Negatives per group & $K{=}4$ explicit, no in-batch \\
-    Temperature & $\tau{=}0.05$ \\
-    Max sequence length & 256 tokens \\
-    Matched groups & 1,000 (MAMS), 500 (rest16) \\
-    Seeds & 42, 123, 456 (central 0.6B runs) \\
+    \multicolumn{2}{@{}l}{\textit{Retriever (Qwen3-Embedding-0.6B)}} \\
+    LoRA & rank 32, $\alpha{=}64$, dropout 0.05 \\
+    Trainable parameters & 20.2M (3.3\%) \\
+    Learning rate & $2{\times}10^{-5}$ \\
+    Training groups / steps & 1,000 / 64 \\
+    Negatives per group & 4 \\
+    Temperature $\tau$ & 0.05 \\
+    Seeds & 42, 123, 456 \\
+    \midrule
+    \multicolumn{2}{@{}l}{\textit{NLI model (DeBERTa-v3-small)}} \\
+    Trained weights & all \\
+    Pairs & 31,380 true, 67,880 false \\
+    Batch / learning rate & 64 / $2{\times}10^{-5}$ \\
+    Epochs & 1 \\
     \bottomrule
   \end{tabular}
-  \caption{Fine-tuning configuration, frozen before the first LoRA run.}
+  \caption{Training settings.}
   \label{tab:hparams}
 \end{table}
 
-\section{Significance Tests}
+\section{Significance of the Main Comparisons}
 \label{app:sig}
 
-\begin{table*}[t]
-  \centering
-  \small
-  \setlength{\tabcolsep}{5pt}
-  \begin{tabular}{@{}llcccc@{}}
-    \toprule
-    & Comparison (test nDCG@10) & $\Delta$ & 95\% CI & $p$ (Holm) & W / T / L \\
-    \midrule
-    \multirow{5}{*}{\rotatebox{90}{\scriptsize primary}}
-    & NLI on B4 $-$ B4 & $+0.047$ & $[+0.010, +0.087]$ & 0.016 (0.033) & 35 / 39 / 25 \\
-    & T2R $-$ T1 (seed 42) & $+0.069$ & $[+0.030, +0.109]$ & 0.0002 (0.0008) & 41 / 35 / 23 \\
-    & T2R $-$ Qwen3-Embedding-4B & $+0.042$ & $[+0.004, +0.077]$ & 0.032 (0.033) & 44 / 32 / 23 \\
-    & T1 $-$ T2 (3-seed average) & $+0.081$ & $[+0.049, +0.113]$ & 0.0001 (0.0005) & 53 / 31 / 15 \\
-    & Qwen3-Reranker-4B $-$ B4 & $-0.094$ & $[-0.136, -0.050]$ & 0.0002 (0.0008) & 21 / 32 / 46 \\
-    \midrule
-    \multirow{17}{*}{\rotatebox{90}{\scriptsize secondary}}
-    & NLI on B1 $-$ B1 & $+0.120$ & $[+0.067, +0.174]$ & 0.0001 & 46 / 35 / 18 \\
-    & NLI on B3-0.6B $-$ B3-0.6B & $+0.051$ & $[+0.019, +0.085]$ & 0.002 & 34 / 40 / 25 \\
-    & NLI on B4 $-$ Qwen3-Embedding-4B & $+0.030$ & $[-0.002, +0.065]$ & 0.092 & 35 / 34 / 30 \\
-    & T1 (seed 42) $-$ Qwen3-Embedding-0.6B & $+0.020$ & $[-0.023, +0.064]$ & 0.380 & 39 / 32 / 28 \\
-    & B4 $-$ B1 & $+0.085$ & $[+0.057, +0.115]$ & 0.0001 & 49 / 36 / 14 \\
-    & T1 $-$ T2, 4$\times$ steps & $+0.080$ & $[+0.044, +0.119]$ & 0.0001 & 43 / 35 / 21 \\
-    & T1 $-$ T2, 4B backbone & $+0.083$ & $[+0.042, +0.123]$ & 0.0003 & 45 / 36 / 18 \\
-    & T1 $-$ T2, rest16 (45 needs) & $-0.019$ & $[-0.045, +0.008]$ & 0.183 & 11 / 14 / 20 \\
-    & T2R $-$ Qwen3-4B, seen (78 needs) & $+0.053$ & $[+0.006, +0.096]$ & 0.020 & 39 / 20 / 19 \\
-    & T2R $-$ Qwen3-4B, unseen (21 needs) & $-0.001$ & $[-0.057, +0.056]$ & 0.967 & 5 / 12 / 4 \\
-    & NLI on B4 $-$ B4, seen (78 needs) & $+0.046$ & $[+0.003, +0.089]$ & 0.047 & 30 / 26 / 22 \\
-    & NLI on B4 $-$ B4, unseen (21 needs) & $+0.051$ & $[-0.013, +0.121]$ & 0.182 & 5 / 13 / 3 \\
-    & T1 (seed 42) $-$ Qwen3-0.6B, seen & $+0.025$ & $[-0.028, +0.076]$ & 0.370 & 35 / 18 / 25 \\
-    & T1 (seed 42) $-$ Qwen3-0.6B, unseen & $+0.004$ & $[-0.066, +0.060]$ & 0.939 & 4 / 14 / 3 \\
-    & A1 $-$ T2 (seed 42) & $+0.018$ & $[+0.006, +0.033]$ & 0.004 & 32 / 53 / 14 \\
-    & A2 $-$ T2 (seed 42) & $+0.018$ & $[+0.008, +0.028]$ & 0.0003 & 38 / 49 / 12 \\
-    & A3 $-$ T2 (seed 42) & $+0.008$ & $[+0.000, +0.017]$ & 0.056 & 29 / 54 / 16 \\
-    \midrule
-    \multirow{6}{*}{\rotatebox{90}{\scriptsize NLI-FT}}
-    & NLI-FT on B4 $-$ NLI on B4 & $+0.163$ & $[+0.115, +0.214]$ & 0.0001 (0.0006) & 61 / 24 / 14 \\
-    & NLI-FT on B4 $-$ Qwen3-Embedding-4B & $+0.193$ & $[+0.140, +0.251]$ & 0.0001 (0.0006) & 65 / 19 / 15 \\
-    & NLI-FT on B1 $-$ NLI on B1, both dev-selected & $+0.129$ & $[+0.076, +0.183]$ & 0.0001 (0.0006) & 54 / 31 / 14 \\
-    & NLI-FT on T1 $-$ T2R & $+0.185$ & $[+0.139, +0.234]$ & 0.0001 (0.0006) & 62 / 24 / 13 \\
-    & NLI-FT on T1 $-$ Qwen3-Embedding-4B & $+0.227$ & $[+0.172, +0.286]$ & 0.0001 (0.0006) & 70 / 19 / 10 \\
-    & NLI-FT on T1 $-$ NLI-FT on B4 & $+0.034$ & $[+0.012, +0.058]$ & 0.0043 (0.0043) & 37 / 41 / 21 \\
-    \midrule
-    \multirow{12}{*}{\rotatebox{90}{\scriptsize secondary}}
-    & NLI-FT on B4 $-$ B4 & $+0.210$ & $[+0.157, +0.265]$ & 0.0001 & 66 / 17 / 16 \\
-    & NLI-FT on B4 $-$ T2R & $+0.151$ & $[+0.102, +0.205]$ & 0.0001 & 59 / 22 / 18 \\
-    & NLI-FT $-$ NLI on B4, seen (78 needs) & $+0.168$ & $[+0.121, +0.218]$ & 0.0001 & 52 / 13 / 13 \\
-    & NLI-FT $-$ NLI on B4, unseen (21 needs) & $+0.146$ & $[+0.031, +0.274]$ & 0.027 & 9 / 11 / 1 \\
-    & NLI-FT $-$ Qwen3-4B, seen (78 needs) & $+0.197$ & $[+0.137, +0.255]$ & 0.0001 & 56 / 11 / 11 \\
-    & NLI-FT $-$ Qwen3-4B, unseen (21 needs) & $+0.179$ & $[+0.037, +0.333]$ & 0.026 & 9 / 8 / 4 \\
-    & NLI-FT on T1 $-$ T2R, unseen (21 needs) & $+0.198$ & $[+0.075, +0.338]$ & 0.007 & 8 / 12 / 1 \\
-    & NLI-FT, T1 $-$ B4 pool, unseen (21 needs) & $+0.017$ & $[-0.014, +0.059]$ & 0.751 & 2 / 18 / 1 \\
-    & NLI $-$ BM25, Restaurant-ACOS (45 needs) & $+0.286$ & $[+0.206, +0.372]$ & 0.0001 & 32 / 11 / 2 \\
-    & NLI $-$ BM25, Laptop-ACOS (93 needs) & $+0.108$ & $[+0.064, +0.160]$ & 0.0002 & 45 / 28 / 20 \\
-    & NLI-FT $-$ NLI, Restaurant-ACOS (45 needs) & $-0.052$ & $[-0.109, +0.002]$ & 0.071 & 7 / 16 / 22 \\
-    & NLI-FT $-$ NLI, Laptop-ACOS (93 needs) & $-0.001$ & $[-0.034, +0.037]$ & 0.959 & 28 / 35 / 30 \\
-    \bottomrule
-  \end{tabular}
-  \caption{Paired comparisons over needs: mean difference, 95\% percentile bootstrap interval (2,000 resamples), two-sided sign-flip randomization $p$ (10,000 permutations) and need-level wins/ties/losses. Holm's adjustment is applied within the five primary comparisons and, separately, within the six fine-tuned-scorer (NLI-FT) comparisons added later. Secondary comparisons are reported unadjusted and read as descriptive. Per-seed T1$-$T2 differences are $+0.080$, $+0.084$ and $+0.078$, each with $p{<}0.001$.}
-  \label{tab:sig}
-\end{table*}
+Table~\ref{tab:sig} lists the main comparisons. The third column repeats them without the 27 queries of the wrong template: every difference keeps its sign and stays significant.
 
-Table~\ref{tab:sig} lists every comparison quoted in the paper. With 99 needs, the minimum detectable effect at 80\% power and two-sided $\alpha{=}0.05$ is 0.054 for NLI on B4 against B4, 0.056 for T2R against T1, and 0.047 for T1 against T2. These values come from the standard deviation of the per-need differences. Comparisons on the 21-need unseen slice have far less power.
-
-\begin{table}[h]
-  \centering
-  \small
-  \setlength{\tabcolsep}{4pt}
-  \begin{tabular}{@{}lcc@{}}
-    \toprule
-    Comparison & All 198 q & Clean 171 q \\
-    \midrule
-    NLI on B4 $-$ B4 & $+.047$ & $+.050$\ci{.011}{.090} \\
-    T2R $-$ T1 (seed 42) & $+.069$ & $+.071$\ci{.033}{.113} \\
-    T2R $-$ Qwen3-4B & $+.042$ & $+.040$\ci{.002}{.080} \\
-    T1 $-$ T2 (3 seeds) & $+.081$ & $+.082$\ci{.050}{.118} \\
-    Reranker-4B $-$ B4 & $-.094$ & $-.096$\ci{-.145}{-.054} \\
-    NLI-FT $-$ NLI on B4 & $+.163$ & $+.178$\ci{.128}{.227} \\
-    NLI-FT on T1 $-$ T2R & $+.185$ & $+.204$\ci{.156}{.256} \\
-    \midrule
-    T2R nDCG@10 & .310 & .358 \\
-    BM25 nDCG@10 & .167 & .188 \\
-    \bottomrule
-  \end{tabular}
-  \caption{Primary comparisons with and without the 27 test queries whose template contradicts their labels. All 99 needs remain, since each affected need keeps its first template.}
-  \label{tab:clean}
-\end{table}
-
-\section{Opinion-Mining Component}
-\label{app:opinion}
-
-\begin{table}[h]
-  \centering
-  \small
-  \begin{tabular}{@{}lccc@{}}
-    \toprule
-    Aspect & positive & negative & neutral \\
-    \midrule
-    food & .50 & .38 & .07 \\
-    service & .52 & .52 & .08 \\
-    staff & .32 & .17 & .00 \\
-    price & .33 & .29 & .20 \\
-    ambience & .33 & .47 & .00 \\
-    menu & .20 & .08 & .15 \\
-    place & .10 & .07 & .12 \\
-    miscellaneous & .19 & .06 & .08 \\
-    \bottomrule
-  \end{tabular}
-  \caption{Per-label F1 of the NLI scorer as an aspect--sentiment pair extractor on MAMS test (400 sentences, 901 gold pairs, 958 predicted). Micro P/R/F1 0.208/0.221/0.214; macro F1 0.218 over the 24 labels shown (0.194 including three \textit{drinks} labels, which MAMS does not use).}
-  \label{tab:opinion}
-\end{table}
-
-As an extractor, the NLI scorer predicts every aspect--polarity pair whose entailment score exceeds a fixed threshold. It is strongest on explicit positive and negative opinions about concrete aspects (food, service, ambience) and nearly blind to neutral ones (Table~\ref{tab:opinion}). Behavioral negativity about staff (``they ignored us'') is also weak (F1 0.17). It predicts at least one pair for 52\% of the sentences. Ranking needs less than extraction: the reranker uses the scores only to order a pool, which explains why a modest extractor still makes a strong reranker.
-
-The fine-tuned scorer (Section~\ref{sec:res-ft}) has micro P/R/F1 0.202/0.846/0.326 at the same threshold (3,779 predicted pairs, macro F1 0.369). Over the eight aspects that MAMS labels, a dev sweep from 0.30 to 0.95 picks the threshold 0.95 and gives 0.298/0.595/0.397 on test; the zero-shot scorer, tuned the same way, picks 0.35 and gives 0.210/0.240/0.224. It predicts at least one pair for every sentence and asserts a polarity for 98\% of the aspects without a gold label, against 16\% for the zero-shot scorer, which keeps its precision low.
-
-\section{Reproducibility and Audit Trail}
+\section{Where the Numbers Come From}
 \label{app:repro}
 
-\paragraph{Where the numbers come from.}
-Three scripts in the paper's \texttt{scripts/} folder produce the numbers.
-\begin{itemize}
-  \setlength\itemsep{0pt}
-  \item \texttt{compute\_stats.py} recomputes Tables~\ref{tab:main} and~\ref{tab:neg}, the primary rows of Table~\ref{tab:sig} and Figure~\ref{fig:forest} from the per-query metric files of every run. It reads the diagnostics (Table~\ref{tab:diag}) and the opinion scores (Table~\ref{tab:opinion}) from their run files.
-  \item \texttt{signature\_slices.py} computes Table~\ref{tab:unseen}, the seen/unseen rows of Table~\ref{tab:sig}, Table~\ref{tab:clean}, the template-defect counts and the relevance-density figures. It first checks that a rebuild of the benchmark from the public MAMS-ACSA files matches the archived runs: identical query ids and identical per-query BM25 scores.
-  \item \texttt{make\_figures.py} draws the figures.
-\end{itemize}
-The fine-tuned scorer and the generic-reranker study (Section~\ref{sec:res-ft}; decision log D-027, D-028) add three repository scripts. \texttt{scripts/eval\_nli\_ft.py} runs the BM25-pool protocol from the cached score grids, the hybrid dev check, the diagnostics and a rebuild of the NLI training set, whose size matches the training run. \texttt{scripts/derive\_ft\_artifacts.py} derives the dev pool and the score statistics of the fine-tuned generic rerankers from their run files. \texttt{scripts/eval\_ft\_pools.py} (D-030) reruns the full dev sweeps on the hybrid and T1 pools, checks that the archived test runs equal the dev choice, recomputes all diagnostics including paired flip (the five archived systems reproduce exactly), and evaluates both scorers on ACOS. The fine-tuned model weights are not part of the repository; their cached score grids are. Several values come from runs whose per-query files were not exported, and are taken from the project's decision log: the transfer numbers and the frozen rest16 base (Table~\ref{tab:transfer}a, Table~\ref{tab:neg}; D-020), the paraphrase track (Table~\ref{tab:transfer}c; D-016), the binding example 0.993/0.006 and the decl-v2 selection 0.204$\to$0.248 (D-012), the BM25-pool aggregator comparison (D-012) and the dev score of the dense pool (D-013).
-
-\paragraph{Invalidated runs.}
-Two implementation bugs were found during the project. In each case the affected runs were deleted and re-executed, and none of them is reported.
-\begin{itemize}
-  \setlength\itemsep{0pt}
-  \item \textbf{Pooling (D-015).} Last-token pooling indexed the first real token under left padding.
-  \item \textbf{Budget collapse (D-018).} A global minimum over group sizes silently reduced $K$ from 4 to 1 in every T1/T2 run. The fix keeps only groups with at least $K$ negatives, which is the origin of the matched 1,000-group design.
-\end{itemize}
-Two further entries record findings rather than bugs. A ``hard'' typed variant restricted to BM25's top 10 produced an adapter byte-identical to T2 and was dropped as degenerate (D-019). A first rest16 configuration silently trained on MAMS; it was caught by an identical-scores check and corrected before the replication reported here (D-022).
-
-\paragraph{Corrections to an earlier internal draft.}
-This report corrects four statements of an earlier project write-up.
-\begin{itemize}
-  \setlength\itemsep{0pt}
-  \item \textbf{T1 negatives.} T1 is described here as it was implemented: topical-class negatives with a fallback, not unrestricted top-scored negatives.
-  \item \textbf{Per-label F1.} The per-label F1 values quoted for the opinion component were dev numbers; Table~\ref{tab:opinion} gives the test numbers.
-  \item \textbf{Held-out slice.} The earlier slice values did not average back to the full-test numbers. Table~\ref{tab:unseen} recomputes them from per-query files, after an exact rebuild of the benchmark.
-  \item \textbf{Parser accuracy on templates.} The parser was reported as exact on templates; it misreads the 27 defective template queries (Section~\ref{sec:task}).
-\end{itemize}
+Scripts in the repository recompute the results in this report from the saved run files. The exceptions are values from runs whose files were not exported, which we take from the project's decision log: the lower half of Table~\ref{tab:transfer}, the results on free wording (Section~\ref{sec:res-transfer}) and the 0.993 and 0.006 example (Section~\ref{sec:nli}). During the project we found two bugs, one in how the retriever's output was read and one that reduced the number of training negatives. We deleted the affected runs and repeated them; none is reported here.

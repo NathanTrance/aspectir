@@ -1,6 +1,6 @@
 # STATUS
 
-**Last updated:** 2026-12-22 (fine-tuned NLI scorer imported + re-verified, D-027; generic reranker fine-tuning, D-028; Solr demo with both scorers, D-029; T1 pool, paired flip and ACOS transfer, D-030)
+**Last updated:** 2026-12-24 (report shortened, D-031); 2026-12-22 (fine-tuned NLI scorer imported + re-verified, D-027; generic reranker fine-tuning, D-028; Solr demo with both scorers, D-029; T1 pool, paired flip and ACOS transfer, D-030)
 **Milestone:** Core complete + robustness upgrades in. Ready for presentation.
 
 ## FINAL TEST LEADERBOARD (MAMS-ACSA; dev-frozen single passes)
@@ -21,7 +21,7 @@
 | O3-FT | hybrid + fine-tuned NLI (raw fusion, mean, λ.5) | 0.4615 |
 | **T2R-FT** | **T1 retriever + fine-tuned NLI (raw fusion, mean, λ.8)** | **0.4955** |
 
-## KEY FINDINGS (authoritative: paper/aspectir/main.pdf; corrections in D-024)
+## KEY FINDINGS (details: docs/report.md; short report: paper/aspectir/main.pdf; corrections in D-024)
 
 1. **NLI reranking carries the gains.** It improves all four pools (+0.047 to +0.120). T2R beats frozen 4B by +0.042 [0.004, 0.077] (Holm p = 0.033), but only on seen signatures (+0.053 seen vs −0.001 unseen).
 2. **RQ2 is negative.** Typed negatives lose to topical ones: +0.081 [0.049, 0.113] over 3 seeds, holding at 4× budget and on 4B. On rest16 the sign flips but n.s. (p = 0.18). T2 collapses R@100 to 0.508.
@@ -34,7 +34,7 @@
 
 ## Packaging handoff
 
-- `paper/aspectir/` — ACL-format report (authoritative); `docs/report.md` mirrors it
+- `paper/aspectir/` — ACL-format report, 11 pages, plain system names (D-031); `docs/report.md` is the longer technical version; the 19-page paper is at commit 8a19cd7
 - `docs/slides_outline.md` — map of the 22-slide deck (paper refs + likely questions)
 - `Progress_Update_5min.pptx` — 5-minute update (`scripts/build_slides_short.py`)
 - `demo/solr/` — Apache Solr demo + Solr-backed evaluation (D-026, D-029: both NLI scorers; test AND 0.000, BM25 0.141, original 0.301, fine-tuned 0.423); start with `demo/solr/start_demo.ps1 -SolrDir <solr-10.1.0>`

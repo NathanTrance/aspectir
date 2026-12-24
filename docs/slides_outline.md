@@ -2,7 +2,7 @@
 
 Map of `Progress_Report_AspectIR.pptx` (built by `scripts/build_slides.py`), updated for the
 final presentation on 2026-12-23. Slides 1–5 are the intro, 18–19 the demo, 20–22 the outro (one
-speaker). The paper in `paper/aspectir/` is authoritative: every number below matches it.
+speaker). Paper table and section numbers below refer to the long paper (commit 8a19cd7).
 Speaker notes, all in English, are in the deck itself.
 
 | # | Slide | One message | Number to say | Source |

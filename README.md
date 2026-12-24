@@ -5,7 +5,7 @@ service"* should return review sentences that satisfy **every** aspect–polarit
 constraint (food positive **and** service negative), not just sentences about
 food and service.
 
-- **Report:** `paper/aspectir/` (ACL format, `bash compile.sh`); markdown mirror in `docs/report.md`.
+- **Report:** `paper/aspectir/` (ACL format, `bash compile.sh`); 11 pages; `docs/report.md` is the longer technical version.
 - **Slides:** `Progress_Report_AspectIR.pptx` (22-slide final presentation, `scripts/build_slides.py`) and
   `Progress_Update_5min.pptx` (short version, `scripts/build_slides_short.py`); outline and likely
   questions in `docs/slides_outline.md`.
