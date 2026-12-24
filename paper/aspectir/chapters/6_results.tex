@@ -36,9 +36,9 @@
 \subsection{Checking constraints helps; a bigger model does not}
 \label{sec:res-main}
 
-Table~\ref{tab:main} gives the main results. The off-the-shelf NLI check raises the hybrid from 0.252 to 0.299 ($+0.047$, 95\% CI $[0.010, 0.087]$). It also improves the three other first stages we tried, by 0.051 to 0.120. On the fine-tuned retriever it reaches 0.310, which is 86\% above BM25 and significantly above the 4B dense retriever ($+0.042$, CI $[0.004, 0.077]$), although its two models together have less than a fifth of the parameters.
+Table~\ref{tab:main} gives the main results. The off-the-shelf NLI check raises the hybrid from 0.252 to 0.299, a significant gain, and it also improves the three other first stages we tried. On the fine-tuned retriever it reaches 0.310. This is 86\% above BM25 and significantly better than the 4B dense retriever, although its two models together have less than a fifth of the parameters.
 
-The generic 4B reranker does the opposite: on the same hybrid candidates it lowers nDCG@10 by 0.094 (CI $[-0.136, -0.050]$). Our explanation is that it scores overall relevance, and a sentence about the right aspects with the wrong opinion still looks very relevant. The NLI check asks one yes/no question per constraint.
+The generic 4B reranker does the opposite: on the same hybrid candidates, nDCG@10 falls from 0.252 to 0.158. Our explanation is that it scores overall relevance, and a sentence about the right aspects with the wrong opinion still looks very relevant. The NLI check asks one yes/no question per constraint.
 
 \subsection{Fine-tuning the NLI model}
 \label{sec:res-ft}
@@ -71,16 +71,16 @@ The generic 4B reranker does the opposite: on the same hybrid candidates it lowe
   \label{tab:ft}
 \end{table}
 
-Fine-tuning the NLI model brings the largest gain in this report (Table~\ref{tab:ft}). It adds 0.163 on the hybrid (CI $[0.115, 0.214]$) and 0.185 on the fine-tuned retriever (CI $[0.139, 0.234]$), and leads to our best result, 0.495.
+Fine-tuning the NLI model brings the largest gain in this report (Table~\ref{tab:ft}). The hybrid rises from 0.299 to 0.462, and the fine-tuned retriever from 0.310 to 0.495, our best result. Both gains are significant.
 
 \paragraph{Which first stage is better?}
-On test, the fine-tuned retriever beats the hybrid by 0.034 (CI $[0.012, 0.058]$), and two other training seeds give similar scores (0.494 and 0.491). It finds more relevant sentences in its first 100 results, so the reranker has more to work with. The development set, however, puts the hybrid slightly ahead (0.475 against 0.470). If we had to choose one system on dev alone, it would be the hybrid with 0.462. We therefore read 0.495 as a finding on the test set, not as a system selected in advance.
+On test, the fine-tuned retriever is significantly better than the hybrid, and two other training seeds give similar scores. It finds more relevant sentences in its first 100 results, so the reranker has more to work with. The development set, however, puts the hybrid slightly ahead (0.475 against 0.470). If we had to choose one system on dev alone, it would be the hybrid with 0.462. We therefore read 0.495 as a finding on the test set, not as a system selected in advance.
 
 \paragraph{What it fixes, and what it does not.}
-Results with the wrong polarity fall from 22\% to 9\% of the top 10, and flip accuracy rises from 0.206 to 0.667 (BM25: 0.056). Part of this rise comes from the different fusion settings: with the same settings as the fine-tuned model, the off-the-shelf model reaches 0.300 on the hybrid, against 0.622 for the fine-tuned one. Partial matches increase, and they are now the main error. The fine-tuned model also ``sees'' opinions that are not there: it gives a polarity to 98\% of the aspects a sentence has no label for, because it was never trained on absent aspects. This hurts it as an extractor, but matters less for ranking, where only the order of the scores counts.
+Results with the wrong polarity fall from 22\% to 9\% of the top 10, and flip accuracy rises from 0.206 to 0.667. Part of the rise in flip accuracy comes from the different fusion settings, but most of it remains when both models use the same settings. Partial matches increase, and they are now the main error. The fine-tuned model also ``sees'' opinions that are not there: it gives a polarity to 98\% of the aspects a sentence has no label for, because it was never trained on absent aspects. This hurts it as an extractor, but matters less for ranking, where only the order of the scores counts.
 
 \paragraph{Fine-tuning the generic reranker.}
-We also fine-tuned a generic reranker, Qwen3-Reranker-0.6B, with two different losses. On dev, both versions (0.194 and 0.137) were worse than the untrained model (0.214), which was itself worse than no reranking (0.227). This is not a perfectly fair comparison, because its training examples contained no sentences with the wrong polarity.
+We also fine-tuned a generic reranker, Qwen3-Reranker-0.6B, with two different losses. On dev, both versions were worse than the untrained model, which was itself worse than no reranking. This is not a perfectly fair comparison, because its training examples contained no sentences with the wrong polarity.
 
 \subsection{Fine-tuning the retriever: simple negatives win}
 \label{sec:res-neg}
@@ -103,9 +103,11 @@ We also fine-tuned a generic reranker, Qwen3-Reranker-0.6B, with two different l
   \label{tab:neg}
 \end{table}
 
-We expected tricky negatives to teach the retriever about opinions. The opposite happened (Table~\ref{tab:neg}): simple negatives are better by 0.081 on MAMS, for all three seeds, with four times more training and with a 4B model. Tricky negatives even reduce Recall@100 to 0.508, below the untrained model (0.638). The likely reason is that a tricky negative for one query is often a correct answer to a similar one. A sentence that is only a partial match for ``food positive and service negative'' is a correct answer for ``food positive''. The model therefore receives contradictory signals. On Restaurant ACOS the order is reversed, but that difference is small and not significant, so we claim the effect only for MAMS.
+We expected tricky negatives to teach the retriever about opinions. The opposite happened (Table~\ref{tab:neg}): on MAMS, simple negatives are clearly better for all three seeds, with four times more training, and with a 4B model. Tricky negatives even reduce Recall@100 below that of the untrained model (0.508 against 0.638).
 
-Even with simple negatives, training the retriever changes nDCG@10 only slightly ($+0.020$ over the untrained model, CI $[-0.023, 0.064]$). Its benefit is higher recall, which the reranker can then use.
+The likely reason is that a tricky negative for one query is often a correct answer to a similar one. A sentence that is only a partial match for ``food positive and service negative'' is a correct answer for ``food positive''. The model therefore receives contradictory signals. On Restaurant ACOS the order is reversed, but that difference is small and not significant, so we claim the effect only for MAMS.
+
+Even with simple negatives, training the retriever does not improve nDCG@10 significantly (0.242 with seed 42, against 0.222 for the untrained model). Its benefit is higher recall, which the reranker can then use.
 
 \subsection{Other collections and new queries}
 \label{sec:res-transfer}
@@ -134,11 +136,11 @@ Even with simple negatives, training the retriever changes nDCG@10 only slightly
 \end{table}
 
 \paragraph{Transfer.}
-Table~\ref{tab:transfer} applies the MAMS systems, unchanged, to two other collections. The off-the-shelf NLI check works well on both. The fine-tuned one also beats BM25 but is not better than the off-the-shelf model (differences $-0.052$ and $-0.001$, neither significant), so its extra gain is specific to MAMS. The fine-tuned retriever is worse than the untrained one on both. For a new domain, the off-the-shelf check is the safer choice.
+Table~\ref{tab:transfer} applies the MAMS systems, unchanged, to two other collections. The off-the-shelf NLI check works well on both. The fine-tuned one also beats BM25 but is not better than the off-the-shelf model, so its extra gain is specific to MAMS. The fine-tuned retriever is worse than the untrained one on both. For a new domain, the off-the-shelf check is the safer choice.
 
 \paragraph{Unseen needs.}
 \label{sec:res-unseen}
-Of the 99 test needs, 21 never occur in dev. They are harder, with 1.4 relevant sentences per query instead of 25. There, the off-the-shelf system with the fine-tuned retriever only ties with the 4B retriever (0.189 against 0.190). The best system keeps its lead: 0.386, which is 0.198 above the same system with the off-the-shelf model (CI $[0.075, 0.338]$).
+Of the 99 test needs, 21 never occur in dev. They are harder, with 1.4 relevant sentences per query instead of 25. There, the fine-tuned retriever with the off-the-shelf NLI check only ties with the 4B retriever (0.189 against 0.190). With the fine-tuned NLI check it reaches 0.386, which is still a significant gain.
 
 \paragraph{Free wording.}
-An LLM wrote paraphrases of the dev queries from the constraints alone, and 150 of them passed our checks. The parser reads only 42\% of these exactly. On them, BM25 scores 0.166 and the NLI check 0.221; with perfect constraints it would score 0.264. The parser is therefore the first component to improve.
+An LLM wrote paraphrases of the dev queries from the constraints alone, and 150 of them passed our checks. The parser reads only 42\% of these exactly. The NLI check still beats BM25 (0.221 against 0.166), but with perfect constraints it would reach 0.264. The parser is therefore the first component to improve.

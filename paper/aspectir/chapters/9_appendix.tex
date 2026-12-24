@@ -161,7 +161,13 @@ Table~\ref{tab:settings} gives the ranking settings chosen on dev, and Table~\re
 \section{Significance of the Main Comparisons}
 \label{app:sig}
 
-Table~\ref{tab:sig} lists the main comparisons. The third column repeats them without the 27 queries of the wrong ``praising both'' template (Table~\ref{tab:templates}): every difference keeps its sign and stays significant.
+Table~\ref{tab:sig} lists the main comparisons. The third column repeats them without the 27 queries of the wrong ``praising both'' template (Table~\ref{tab:templates}): every difference keeps its sign and stays significant. Three further comparisons are mentioned in the text:
+\begin{itemize}
+  \setlength\itemsep{0pt}
+  \item Fine-tuned retriever against hybrid, both with the fine-tuned NLI model: $+0.034$, CI $[0.012, 0.058]$.
+  \item Fine-tuned against untrained retriever, without NLI (seed 42): $+0.020$, CI $[-0.023, 0.064]$, not significant.
+  \item Fine-tuned against off-the-shelf NLI on the 21 unseen needs, with the fine-tuned retriever: $+0.198$, CI $[0.075, 0.338]$.
+\end{itemize}
 
 \section{Where the Numbers Come From}
 \label{app:repro}
