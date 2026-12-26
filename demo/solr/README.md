@@ -35,7 +35,7 @@ One command starts Solr, creates and fills the core on the first run, and serves
 powershell -ExecutionPolicy Bypass -File demo\solr\start_demo.ps1 -SolrDir C:\path\to\solr-10.1.0
 ```
 
-Then open http://127.0.0.1:8000 (a query can be put in the link:
+Then open the address it prints, normally http://127.0.0.1:8000 or another port if Windows has reserved 8000 (a query can be put in the link:
 http://127.0.0.1:8000/?q=The%20waiter%20was%20rude.). Stop the page with Ctrl+C and Solr with
 `<SolrDir>\bin\solr.cmd stop -p 8983` from cmd.exe or PowerShell. In a shell where Git's
 `find` comes before Windows' `find` on the PATH, `solr.cmd stop` wrongly reports that no

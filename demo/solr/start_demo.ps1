@@ -1,7 +1,8 @@
 # One-command start for the Solr demo (Windows PowerShell).
 #   powershell -ExecutionPolicy Bypass -File demo\solr\start_demo.ps1 -SolrDir C:\path\to\solr-10.1.0
 # Starts Solr (standalone) if needed, creates and fills the "reviews" core on first run,
-# then serves the demo page at http://127.0.0.1:8000 (Ctrl+C to stop the page).
+# then serves the demo page at http://127.0.0.1:8000 (Ctrl+C to stop the page), or at the
+# address it prints if Windows has reserved port 8000.
 # Stop Solr afterwards with:  <SolrDir>\bin\solr.cmd stop -p 8983
 #   (from cmd.exe or PowerShell; in a shell where Git's "find" shadows Windows' find,
 #    solr.cmd stop reports "No Solr found" - then end the java process on port 8983.)

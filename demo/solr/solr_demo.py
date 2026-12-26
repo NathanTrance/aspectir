@@ -389,8 +389,19 @@ def cmd_serve(solr: Solr, args) -> None:
         def log_message(self, *a):  # quiet console
             pass
 
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
-    print(f"demo at http://127.0.0.1:{args.port}  (Solr: {solr.base}, config={args.config})")
+    # Windows reserves port ranges that change between restarts and can cover 8000
+    # (WinError 10013), so try a few ports and let the system choose as a last resort.
+    server = None
+    for port in (args.port, 8080, 8888, 9000, 0):
+        try:
+            server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+            break
+        except OSError as e:
+            print(f"port {port} is not available ({e.strerror}); trying another one")
+    if server is None:
+        raise SystemExit("no free port for the demo page")
+    print(f"\n  Demo page: http://127.0.0.1:{server.server_address[1]}  (Ctrl+C to stop)\n"
+          f"  Solr: {solr.base}, config={args.config}", flush=True)
     server.serve_forever()
 
 
